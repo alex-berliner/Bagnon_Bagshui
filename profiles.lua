@@ -121,6 +121,16 @@ function ns:EnsureStructures()
 end
 
 
+--- Every structure that can reference categories and sort orders: { { label, structure } }
+function ns:AllStructures()
+	local list = {}
+	for _, id in ipairs(self.FRAMES) do
+		tinsert(list, { label = id == 'bank' and self.L.Bank or self.L.Bags, structure = self:GetStructure(id) })
+	end
+	return list
+end
+
+
 --[[ Settings access ]]--
 -- Layout, skin and settings window read through FrameSettings(frameId) and write through SetSetting(),
 -- so per-window profiles can supply the values.

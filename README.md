@@ -14,8 +14,9 @@ Built for WoW Forever (Interface 16001). Requires Bagnon.
 - Edit mode: show all groups, move groups between rows, assign items to categories
 - Bagshui toolbar and menu, sort orders, Bagshui's art
 - Settings window (menu > Settings, or `/bagshui settings`) with Bags and Bank tabs: sizing, colors, view toggles, stock change timer, window scale and lock
+- Categories manager: create, duplicate, edit and delete custom categories; edit or reset built-ins; rule editor with validation and an Add Rule Function menu; directly assigned item list; shows which groups use each category
 
-Not yet implemented: Catalog, the Categories/Sort Orders/Profiles editor windows, profession rules.
+Not yet implemented: Catalog, the Sort Orders/Profiles editor windows, profession rules.
 
 ## Install
 

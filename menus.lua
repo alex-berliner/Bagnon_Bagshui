@@ -175,7 +175,7 @@ function ns:OpenMainMenu(frame, owner)
 		WithIcon(root:CreateButton(L.Character, function() ns:CharacterMenu(frame, 'LeftButton') end), 'CharacterRobed')
 
 		Title(root, L.Manage, ns.GOLD)
-		WithIcon(root:CreateButton(L.Categories .. '…', function() NotPorted('The Categories manager') end), 'Category')
+		WithIcon(root:CreateButton(L.Categories .. '…', function() ns:OpenCategories() end), 'Category')
 		WithIcon(root:CreateButton(L.SortOrders .. '…', function() NotPorted('The Sort Orders manager') end), 'SortOrder')
 		WithIcon(root:CreateButton(L.Profiles .. '…', function() NotPorted('Profiles') end), 'Characters')
 
@@ -214,6 +214,7 @@ function ns:OpenGroupMenu(frame, widget)
 				ns:ToggleCategoryInGroup(frame, id, group)
 			end)
 		end)
+		categories:CreateButton(L.Manage .. '…', function() ns:OpenCategories() end)
 
 		local sortMenu = root:CreateButton(L.SortOrder)
 		sortMenu:CreateRadio('(' .. L.UseDefault .. ')', function() return group.sortOrder == nil end, function()

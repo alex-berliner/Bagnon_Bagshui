@@ -26,4 +26,5 @@ menus.lua
 editmode.lua
 ui.lua
 settings.lua
+catmanager.lua
 slash.lua
