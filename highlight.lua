@@ -9,6 +9,8 @@
 
 	Unusable items get Bagshui's red icon tint (already known recipes: light green) and, optionally, the
 	top-left badge (red X / check) that yields to the active quest badge (Ui.ItemButton.lua).
+	Optional quality badges (raid target symbols) sit in the bottom-left corner. Colorblind Mode forces
+	the quality and unusable badges on, so neither relies on color alone (Bagshui colorblindMode).
 --]]
 
 local ADDON, ns = ...
@@ -32,6 +34,17 @@ local USABLE_BADGE = {
 	UNUSABLE = { texture = 'Interface\\TargetingFrame\\UI-RaidTargetingIcons', coord = { 0.49, 0.761, 0.241, 0.511 } },  -- red X
 	KNOWN = { texture = 'ItemSlot\\Check', coord = { 0, 1, 0, 1 } },
 }
+
+-- BS_INVENTORY_QUALITY_BADGE_COORD: UI-RaidTargetingIcons crops per quality {left, right, top, bottom}
+local QUALITY_BADGE_TEXTURE = 'Interface\\TargetingFrame\\UI-RaidTargetingIcons'
+local QUALITY_BADGE = {
+	[2] = { 0.00, 0.25, 0.25, 0.5 },      -- white crescent moon, recolored green
+	[3] = { 0.235, 0.515, 0.235, 0.515 }, -- blue square
+	[4] = { 0.53, 0.74, 0.00, 0.26 },     -- purple diamond
+	[5] = { 0.24, 0.49, 0.00, 0.24 },     -- orange circle
+	[6] = { 0.00, 0.25, 0.00, 0.25 },     -- yellow cross
+}
+local QUALITY_BADGE_RECOLOR = { [2] = true }
 
 
 --[[ Stock state ]]--
@@ -147,6 +160,7 @@ function ns:PrepareButton(button)
 	button.bshQuest = quest
 
 	button.bshUsable = self:CreateBadge(border, 'TOPLEFT', button, 2, -2)
+	button.bshQualityBadge = self:CreateBadge(border, 'BOTTOMLEFT', button, 2, 2)
 
 	-- Bagnon resets the icon color when a cooldown ends; put the tint back
 	local cooldown = button.Cooldown
@@ -280,8 +294,9 @@ function ns:DecorateButton(button)
 
 	-- usable tint and badge (Ui:AssignItemToItemButton), judged for the logged-in character only
 	local s = self.db.settings
+	local colorblind = s.colorblindMode
 	local usable, known = true, false
-	if hasItem and item and item.id == info.itemID and (s.itemUsableColors or s.itemUsableBadges)
+	if hasItem and item and item.id == info.itemID and (s.itemUsableColors or s.itemUsableBadges or colorblind)
 	   and frame:GetOwner() == self.Bagnon.player then
 		usable, known = self:ItemUsable(item)
 	end
@@ -297,12 +312,25 @@ function ns:DecorateButton(button)
 	end
 
 	-- top-left badge slot: the quest badge wins
-	local badge = hasItem and not quest and not editMode and s.itemUsableBadges
+	local badgeAlpha = info.isLocked and LOCKED_BADGE_ALPHA or 1
+	local badge = hasItem and not quest and not editMode and (s.itemUsableBadges or colorblind)
 	              and ((not usable and USABLE_BADGE.UNUSABLE) or (known and USABLE_BADGE.KNOWN))
 	if badge then
-		self:SetBadge(button.bshUsable, badge.texture, badge.coord, info.isLocked and LOCKED_BADGE_ALPHA or 1)
+		self:SetBadge(button.bshUsable, badge.texture, badge.coord, badgeAlpha)
 	else
 		self:SetBadge(button.bshUsable, nil)
+	end
+
+	-- quality badge (bottom left)
+	local coord = hasItem and not editMode and (s.itemQualityBadges or colorblind) and QUALITY_BADGE[quality]
+	if coord then
+		if QUALITY_BADGE_RECOLOR[quality] then
+			self:SetBadge(button.bshQualityBadge, QUALITY_BADGE_TEXTURE, coord, badgeAlpha, r, g, b)
+		else
+			self:SetBadge(button.bshQualityBadge, QUALITY_BADGE_TEXTURE, coord, badgeAlpha)
+		end
+	else
+		self:SetBadge(button.bshQualityBadge, nil)
 	end
 
 	-- dimming: edit mode, and Highlight Changes (everything that has not changed)

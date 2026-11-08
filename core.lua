@@ -40,6 +40,7 @@ local L = {
 	NewGroup = 'New Group', NewCategory = 'New Category',
 	Setting_itemUsableColors = 'Unusable Item Tinting', Setting_itemUsableBadges = 'Unusable Item Badges',
 	AddToWishlist = 'Add to Wishlist',
+	Setting_itemQualityBadges = 'Item Quality Badges', Setting_colorblindMode = 'Colorblind Mode',
 }
 ns.L = L
 
@@ -73,6 +74,8 @@ ns.DEFAULT_SETTINGS = {
 	itemActiveQuestBadges = true,
 	itemUsableColors = true,   -- red/green icon tint for unusable/known items
 	itemUsableBadges = false,  -- top-left unusable/known badge
+	itemQualityBadges = false, -- bottom-left quality badge
+	colorblindMode = false,    -- forces the quality and unusable badges on
 	windowBackground = { 0.090, 0.085, 0.090, 0.95 },
 	windowBorder = { 0.900, 0.850, 0.900, 0.98 },
 	groupBackgroundDefault = { 0.090, 0.085, 0.090, 0.95 },
