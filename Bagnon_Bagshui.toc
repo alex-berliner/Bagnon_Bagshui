@@ -17,6 +17,7 @@ items.lua
 character.lua
 usable.lua
 periodictable.lua
+outfits.lua
 rules.lua
 categories.lua
 sortorders.lua

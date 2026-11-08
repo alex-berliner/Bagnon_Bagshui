@@ -11,7 +11,8 @@
 	- Usable() reads red tooltip text from C_TooltipInfo (see usable.lua).
 	- ProfessionCraft()/ProfessionReagent() use recipes recorded from the profession window (character.lua).
 	- PeriodicTable() only knows the sets bundled in periodictable.lua; other set names are rule errors.
-	- Outfit() and Wishlist() are stubs (false).
+	- Outfit() also reads the game's Equipment Manager sets and matches by item ID (outfits.lua).
+	- Wishlist() is a stub (false).
 --]]
 
 local ADDON, ns = ...
@@ -183,7 +184,6 @@ function F.NameExact(...)
 	return TestString(item.name, {...})
 end
 
-function F.Outfit() return false end
 function F.Wishlist() return false end
 
 -- Bagshui BsCharacter:TestItem() against the crafts/reagents recorded from profession windows (character.lua)
@@ -212,6 +212,12 @@ function F.PeriodicTable(...)
 		end
 	end
 	return false
+end
+
+-- Equipment Manager, ItemRack or Outfitter sets (outfits.lua)
+function F.Outfit(...)
+	if not item.id or item.id == 0 then return false end
+	return ns:ItemInOutfit(item.id, {...})
 end
 
 function F.Quality(...)
