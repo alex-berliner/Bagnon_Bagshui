@@ -9,7 +9,8 @@
 	  and on modern class names ("Tradeskill" vs "Trade Goods").
 	- Soulbound()/BindsOnEquip() use C_Container isBound and the bind type instead of tooltip scanning.
 	- Usable() reads red tooltip text from C_TooltipInfo (see usable.lua).
-	- ProfessionCraft(), ProfessionReagent(), PeriodicTable(), Outfit() and Wishlist() are stubs (false).
+	- ProfessionCraft()/ProfessionReagent() use recipes recorded from the profession window (character.lua).
+	- PeriodicTable(), Outfit() and Wishlist() are stubs (false).
 --]]
 
 local ADDON, ns = ...
@@ -116,9 +117,14 @@ end
 function F.BagType(...)
 	local args = {...}
 	for i, arg in ipairs(args) do
-		if arg == ALL_PROFESSION_BAGS or arg == PROFESSION_BAGS then
-			-- Bagshui limits ProfessionBags to trained professions; we treat both the same
+		if arg == ALL_PROFESSION_BAGS then
 			if ns.PROFESSION_BAG_TYPES[item.bagType] then
+				return true
+			end
+			args[i] = nil
+		elseif arg == PROFESSION_BAGS then
+			-- bags of the professions this character has trained
+			if ns:TrainedProfessionBags()[item.bagType] then
 				return true
 			end
 			args[i] = nil
@@ -176,11 +182,18 @@ function F.NameExact(...)
 	return TestString(item.name, {...})
 end
 
-function F.ProfessionCraft() return false end
-function F.ProfessionReagent() return false end
 function F.PeriodicTable() return false end
 function F.Outfit() return false end
 function F.Wishlist() return false end
+
+-- Bagshui BsCharacter:TestItem() against the crafts/reagents recorded from profession windows (character.lua)
+function F.ProfessionCraft(...)
+	return ns:TestProfessionItem(item.id, ns.char and ns.char.professionCrafts, {...})
+end
+
+function F.ProfessionReagent(...)
+	return ns:TestProfessionItem(item.id, ns.char and ns.char.professionReagents, {...})
+end
 
 function F.Quality(...)
 	local args = {...}

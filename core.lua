@@ -106,6 +106,8 @@ function ns:InitDB()
 	char.counts = type(char.counts) == 'table' and char.counts or {}  -- frameId -> itemID -> count
 	char.stock = type(char.stock) == 'table' and char.stock or {}  -- frameId -> itemID -> {state, date}
 	char.equipped = type(char.equipped) == 'table' and char.equipped or {}  -- itemID -> true (Equipped() rule)
+	char.professionCrafts = type(char.professionCrafts) == 'table' and char.professionCrafts or {}  -- itemID -> {profession -> true}
+	char.professionReagents = type(char.professionReagents) == 'table' and char.professionReagents or {}
 	self.char = char
 
 	if self.EnsureStructures then
