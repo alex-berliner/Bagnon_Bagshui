@@ -38,6 +38,7 @@ local L = {
 	HideItem = 'Hide Item', AssignToCategory = 'Assign to Category', ResetStockState = 'Reset Stock State',
 	RemoveAssignment = 'Remove Direct Assignment', UnnamedGroup = '(Unnamed Group)',
 	NewGroup = 'New Group', NewCategory = 'New Category',
+	Setting_itemUsableColors = 'Unusable Item Tinting', Setting_itemUsableBadges = 'Unusable Item Badges',
 }
 ns.L = L
 
@@ -69,6 +70,8 @@ ns.DEFAULT_SETTINGS = {
 	itemStockChangeExpiration = 45,  -- minutes
 	itemStockBadgeFadeDuration = 15,  -- minutes
 	itemActiveQuestBadges = true,
+	itemUsableColors = true,   -- red/green icon tint for unusable/known items
+	itemUsableBadges = false,  -- top-left unusable/known badge
 	windowBackground = { 0.090, 0.085, 0.090, 0.95 },
 	windowBorder = { 0.900, 0.850, 0.900, 0.98 },
 	groupBackgroundDefault = { 0.090, 0.085, 0.090, 0.95 },

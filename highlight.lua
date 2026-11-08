@@ -6,6 +6,9 @@
 
 	Stock state is tracked per item ID per window from total counts, so moving items between slots
 	does not count as a change (Bagshui's "post-update stock state rectification").
+
+	Unusable items get Bagshui's red icon tint (already known recipes: light green) and, optionally, the
+	top-left badge (red X / check) that yields to the active quest badge (Ui.ItemButton.lua).
 --]]
 
 local ADDON, ns = ...
@@ -18,6 +21,17 @@ local STOCK_TEXTURES = {
 }
 local DIMMED = 0.25        -- BsSkin.itemSlotTextureDimmedOpacity
 local EDIT_MODE_ALPHA = 0.5 -- BsSkin.itemSlotTextureEditModeOpacity
+local LOCKED_BADGE_ALPHA = 0.2
+
+-- BS_COLOR.FULL_RED / LIGHT_GREEN
+local UNUSABLE_COLOR = { 1, 0, 0 }
+local KNOWN_COLOR = { 0.2, 0.9, 0.2 }
+
+-- BS_INVENTORY_USABLE_BADGE: texture and texCoord {left, right, top, bottom}
+local USABLE_BADGE = {
+	UNUSABLE = { texture = 'Interface\\TargetingFrame\\UI-RaidTargetingIcons', coord = { 0.49, 0.761, 0.241, 0.511 } },  -- red X
+	KNOWN = { texture = 'ItemSlot\\Check', coord = { 0, 1, 0, 1 } },
+}
 
 
 --[[ Stock state ]]--
@@ -132,15 +146,63 @@ function ns:PrepareButton(button)
 	quest:SetTexture(self.IMAGES .. 'ItemSlot\\Quest')
 	button.bshQuest = quest
 
+	button.bshUsable = self:CreateBadge(border, 'TOPLEFT', button, 2, -2)
+
+	-- Bagnon resets the icon color when a cooldown ends; put the tint back
+	local cooldown = button.Cooldown
+	if type(cooldown) == 'table' and cooldown.HookScript then
+		cooldown:HookScript('OnCooldownDone', function() ns:DecorateButton(button) end)
+	end
+
 	-- Instance hooks: Bagnon copies class methods into each button (Item:Bind), so hook the instance.
 	hooksecurefunc(button, 'Update', function(b) ns:DecorateButton(b) end)
 	hooksecurefunc(button, 'UpdateBorder', function(b) ns:DecorateButton(b) end)
 	button:HookScript('OnEnter', function(b) if ns.OnItemEnter then ns:OnItemEnter(b) end end)
 end
 
+-- Bagshui Ui:CreateShadowedTexture(): a small badge with a soft drop shadow
+function ns:CreateBadge(parent, point, anchor, x, y)
+	local badge = {}
+	badge.texture = parent:CreateTexture(nil, 'OVERLAY', nil, 2)
+	badge.texture:SetSize(11, 11)
+	badge.texture:SetPoint(point, anchor, point, x, y)
+	badge.shadow = parent:CreateTexture(nil, 'OVERLAY', nil, 1)
+	badge.shadow:SetSize(11, 11)
+	badge.shadow:SetPoint('TOPLEFT', badge.texture, 'TOPLEFT', 1, -1)
+	badge.shadow:SetBlendMode('MOD')
+	badge.shadow:SetDesaturated(true)
+	badge.shadow:SetVertexColor(0.5, 0.5, 0.5, 0.6)
+	badge.texture:Hide()
+	badge.shadow:Hide()
+	return badge
+end
+
+-- texture: full path, or a path relative to our Images folder
+function ns:SetBadge(badge, texture, coord, alpha, r, g, b)
+	if not texture then
+		badge.texture:Hide()
+		badge.shadow:Hide()
+		return
+	end
+	if not texture:find('^Interface') then
+		texture = self.IMAGES .. texture
+	end
+	for _, region in ipairs({ badge.texture, badge.shadow }) do
+		region:SetTexture(texture)
+		region:SetTexCoord(coord[1], coord[2], coord[3], coord[4])
+		region:Show()
+	end
+	badge.texture:SetVertexColor(r or 1, g or 1, b or 1, alpha or 1)
+	badge.shadow:SetAlpha((alpha or 1) * 0.6)
+end
+
 function ns:ClearButton(button)
 	if not button.bshPrepared then return end
 	button.bshBorder:Hide()
+	if button.bshTinted then
+		SetItemButtonTextureVertexColor(button, 1, 1, 1)
+		button.bshTinted = nil
+	end
 	button.bshActive = nil
 	button.bshEmptyCount = nil
 	button.bshItem = nil
@@ -214,6 +276,33 @@ function ns:DecorateButton(button)
 	button.bshQuest:SetShown(quest and true or false)
 	if quest and button.QuestBang then
 		button.QuestBang:Hide()
+	end
+
+	-- usable tint and badge (Ui:AssignItemToItemButton), judged for the logged-in character only
+	local s = self.db.settings
+	local usable, known = true, false
+	if hasItem and item and item.id == info.itemID and (s.itemUsableColors or s.itemUsableBadges)
+	   and frame:GetOwner() == self.Bagnon.player then
+		usable, known = self:ItemUsable(item)
+	end
+
+	local tint = s.itemUsableColors and not editMode and not info.isLocked
+	             and ((not usable and UNUSABLE_COLOR) or (known and KNOWN_COLOR))
+	if tint then
+		SetItemButtonTextureVertexColor(button, tint[1], tint[2], tint[3])
+		button.bshTinted = true
+	elseif button.bshTinted then
+		SetItemButtonTextureVertexColor(button, 1, 1, 1)
+		button.bshTinted = nil
+	end
+
+	-- top-left badge slot: the quest badge wins
+	local badge = hasItem and not quest and not editMode and s.itemUsableBadges
+	              and ((not usable and USABLE_BADGE.UNUSABLE) or (known and USABLE_BADGE.KNOWN))
+	if badge then
+		self:SetBadge(button.bshUsable, badge.texture, badge.coord, info.isLocked and LOCKED_BADGE_ALPHA or 1)
+	else
+		self:SetBadge(button.bshUsable, nil)
 	end
 
 	-- dimming: edit mode, and Highlight Changes (everything that has not changed)

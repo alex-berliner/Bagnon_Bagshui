@@ -8,6 +8,7 @@
 	- Type()/Subtype() also match by item class/subclass ID, so English rule text works on any locale
 	  and on modern class names ("Tradeskill" vs "Trade Goods").
 	- Soulbound()/BindsOnEquip() use C_Container isBound and the bind type instead of tooltip scanning.
+	- Usable() reads red tooltip text from C_TooltipInfo (see usable.lua).
 	- ProfessionCraft(), ProfessionReagent(), PeriodicTable(), Outfit() and Wishlist() are stubs (false).
 --]]
 
@@ -180,7 +181,6 @@ function F.ProfessionReagent() return false end
 function F.PeriodicTable() return false end
 function F.Outfit() return false end
 function F.Wishlist() return false end
-function F.Usable() return true end
 
 function F.Quality(...)
 	local args = {...}
@@ -236,6 +236,11 @@ end
 
 function F.Tooltip(...)
 	return TestString(ns:ItemTooltip(item), {...}, true)
+end
+
+-- Bagshui ItemInfo:IsUsable() (usable.lua)
+function F.Usable()
+	return (ns:ItemUsable(item))
 end
 
 function F.Type(...)

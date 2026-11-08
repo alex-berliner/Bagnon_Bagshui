@@ -119,10 +119,11 @@ function ns:BuildItem(frame, bag, slot, info, family)
 end
 
 --- Lowercased tooltip text, fetched on first use (Bagshui's Tooltip() rule data).
+--- The raw C_TooltipInfo lines (with leftColor/rightColor) are kept in item.tooltipLines for usable checks.
 function ns:ItemTooltip(item)
 	if item.tooltip == nil then
 		local data
-		if C_TooltipInfo then
+		if C_TooltipInfo and item.emptySlot ~= 1 then
 			if not item.cached and C_TooltipInfo.GetBagItem then
 				data = C_TooltipInfo.GetBagItem(item.bagNum, item.slotNum)
 			elseif item.itemLink and C_TooltipInfo.GetHyperlink then
@@ -138,6 +139,7 @@ function ns:ItemTooltip(item)
 			end
 		end
 
+		item.tooltipLines = data and data.lines or {}
 		item.tooltip = strlower(table.concat(lines, '\n'))
 		if #lines <= 1 then
 			item.incomplete = true  -- data not loaded yet; don't cache the category
