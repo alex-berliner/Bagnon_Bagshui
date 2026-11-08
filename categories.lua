@@ -30,7 +30,7 @@ ns.BUILTIN_CATEGORIES = {
 	  rule = 'Tooltip("' .. FOOD .. '") and Tooltip("well fed", "also increases your")' },
 	{ id = 'Food', name = 'Food', nameSort = 'Consumables - Food/Drink - Food', sequence = 68, rule = 'Tooltip("' .. FOOD .. '")' },
 	{ id = 'Drink', name = 'Drink', nameSort = 'Consumables - Food/Drink - Drink', sequence = 69, rule = 'Tooltip("' .. DRINK .. '")' },
-	{ id = 'Consumables', name = 'Consumables', sequence = 90, rule = 'Type("Consumable")' },
+	{ id = 'Consumables', name = 'Consumables', sequence = 90, generic = true, rule = 'Type("Consumable")' },
 
 	{ id = 'Elixirs', name = 'Elixirs', nameSort = 'Consumables - Buffs - Elixirs', sequence = 68, rule = 'Name("Elixir")',
 	  list = { 20079, 20080, 20081, 8410, 8411, 8412, 8423, 8424, 13510, 13511, 13512, 13513, 13506, 9088, 3388, 3826, 20004, 20007 } },
@@ -53,8 +53,8 @@ ns.BUILTIN_CATEGORIES = {
 	{ id = 'SoulboundGear', name = 'Soulbound Gear', nameSort = 'Gear - My Gear - Soulbound Gear', sequence = 88, rule = 'Soulbound() and Type("Armor", "Weapon")' },
 	{ id = 'EquippedGear', name = 'Equipped Gear', nameSort = 'Gear - My Gear - Equipped Gear', sequence = 87, rule = 'Equipped()' },
 	{ id = 'BOE', name = 'Bind on Equip', nameSort = 'Gear - Bind on Equip', sequence = 89, rule = 'BindsOnEquip()' },
-	{ id = 'Armor', name = 'Armor', nameSort = 'Gear - Other - Armor', sequence = 90, rule = 'Type("Armor")' },
-	{ id = 'Weapons', name = 'Weapons', nameSort = 'Gear - Other - Weapons', sequence = 90, rule = 'Type("Weapon")' },
+	{ id = 'Armor', name = 'Armor', nameSort = 'Gear - Other - Armor', sequence = 90, generic = true, rule = 'Type("Armor")' },
+	{ id = 'Weapons', name = 'Weapons', nameSort = 'Gear - Other - Weapons', sequence = 90, generic = true, rule = 'Type("Weapon")' },
 
 	{ id = 'Recipes', name = 'Recipes', sequence = 66, rule = 'Type("Recipe")' },
 	{ id = 'ProfessionReagents', name = 'Profession Reagents (Learned Recipes)', nameSort = 'Profession Reagents', sequence = 68, rule = 'ProfessionReagent()' },
@@ -72,7 +72,7 @@ ns.BUILTIN_CATEGORIES = {
 	  rule = '(Type("Consumable") and Name("Bandage", "Anti-Venom")) or Subtype("Bandage")',
 	  list = { 1251, 2581, 3530, 3531, 6450, 6451, 8544, 8545, 14529, 14530, 19066, 19067, 19068, 19307,
 	           20065, 20066, 20067, 20232, 20234, 20235, 20237, 20243, 20244, 6452, 6453, 19440 } },
-	{ id = 'TradeGoods', name = 'Trade Goods', sequence = 90, rule = 'Type("Trade Goods") or BagType(AllProfessionBags)' },
+	{ id = 'TradeGoods', name = 'Trade Goods', sequence = 90, generic = true, rule = 'Type("Trade Goods") or BagType(AllProfessionBags)' },
 	{ id = 'Explosives', name = 'Explosives', sequence = 89, rule = 'Subtype("Explosives")' },
 	{ id = 'Bags', name = 'Bags', sequence = 88, rule = 'Type("Container", "Quiver")' },
 	{ id = 'KeyAndKeyLike', name = 'Keys', rule = 'Type("Key")',
@@ -198,6 +198,8 @@ function ns:ActiveCategories(structure)
 	sort(list, function(a, b)
 		local sa, sb = a.sequence or DEFAULT_SEQUENCE, b.sequence or DEFAULT_SEQUENCE
 		if sa ~= sb then return sa < sb end
+		-- Bagshui leaves ties to pairs(); we run broad Type()-only categories last so e.g. Potions beat Consumables
+		if (a.generic or false) ~= (b.generic or false) then return not a.generic end
 		return a.id < b.id
 	end)
 	return list, seen

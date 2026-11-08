@@ -226,6 +226,13 @@ function ns:LayoutItems(items)
 					rowWidth = rowWidth + widths[column]
 				end
 			until rowWidth <= maxColumns or unshrinkable >= #row
+
+			-- more groups than columns: nothing can shrink any further, so let the row overflow
+			local canShrink = false
+			for _, w in ipairs(widths) do
+				if w > 1 then canShrink = true break end
+			end
+			if not canShrink then break end
 		end
 
 		if total > 0 or editMode then

@@ -286,7 +286,6 @@ local function Catcher()
 
 	catcher = CreateFrame('Button', nil, UIParent)
 	catcher:RegisterForClicks('LeftButtonUp', 'RightButtonUp')
-	catcher:RegisterForDrag('LeftButton')
 	catcher:SetToplevel(true)
 	catcher:Hide()
 
@@ -331,12 +330,6 @@ local function Catcher()
 		else
 			GameTooltip:Hide()
 			ns:PickUpItem(frame, item)
-		end
-	end)
-	catcher:SetScript('OnDragStart', function(self)
-		local button = self.button
-		if button and not ns:State(button.frame).cursor then
-			ns:PickUpItem(button.frame, button.bshItem)
 		end
 	end)
 	catcher:SetScript('OnReceiveDrag', function(self)
