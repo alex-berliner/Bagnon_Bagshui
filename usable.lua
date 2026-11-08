@@ -168,8 +168,12 @@ end
 
 --[[ Invalidation ]]--
 
-local refreshTimer
+local refreshTimer, deferred
 local function Invalidate()
+	if InCombatLockdown() then
+		deferred = true  -- weapon skill-ups fire constantly in combat; catch up afterwards
+		return
+	end
 	wipe(cache)
 	ns:InvalidateSkills()
 	if not refreshTimer then
@@ -183,12 +187,16 @@ end
 ns.InvalidateUsable = Invalidate
 
 local events = CreateFrame('Frame')
-for _, event in ipairs({ 'PLAYER_LEVEL_UP', 'SKILL_LINES_CHANGED', 'LEARNED_SPELL_IN_SKILL_LINE', 'NEW_RECIPE_LEARNED', 'CHAT_MSG_SKILL' }) do
+for _, event in ipairs({ 'PLAYER_LEVEL_UP', 'SKILL_LINES_CHANGED', 'LEARNED_SPELL_IN_SKILL_LINE', 'NEW_RECIPE_LEARNED', 'PLAYER_REGEN_ENABLED' }) do
 	pcall(events.RegisterEvent, events, event)  -- not every event exists on every client
 end
 events:SetScript('OnEvent', function(_, event, arg1)
-	if event == 'PLAYER_LEVEL_UP' then
+	if event == 'PLAYER_REGEN_ENABLED' then
+		if not deferred then return end
+		deferred = nil
+	elseif event == 'PLAYER_LEVEL_UP' then
 		levelOverride = tonumber(arg1) or 0  -- UnitLevel() lags behind right after a level up
+		wipe(cache)  -- the level check must not wait for combat to end
 	end
 	Invalidate()
 end)
