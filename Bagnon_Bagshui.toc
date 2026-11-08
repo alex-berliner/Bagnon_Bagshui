@@ -2,7 +2,7 @@
 ## Title: Bagnon |cffdb4e97Bagshui|r
 ## Notes: Makes Bagnon's bags and bank look and work like Bagshui: rule-based categories, groups in rows, edit mode, stock badges. Type /bagshui.|n|nPort of Bagshui by veechs (MIT License). Art from Bagshui's Images folder; see Images/LICENSE-Bagshui.txt and Images/ATTRIBUTIONS-Bagshui.md for icon credits (Flaticon, Icons8, Noun Project, jam, Fork Awesome).
 ## Author: Bagnon_Bagshui contributors; Bagshui by veechs
-## Version: 0.2.0
+## Version: 0.3.0
 ## Category: Bags & Inventory
 ## Group: BagBrother
 ## IconTexture: Interface/AddOns/Bagnon_Bagshui/Images/Icons/Bags
