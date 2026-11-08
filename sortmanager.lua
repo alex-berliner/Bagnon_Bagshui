@@ -87,6 +87,10 @@ local function BuildManager()
 					Manager:Update()
 				end, L.Delete)
 			  end },
+			{ icon = 'Share', title = 'Share', tip = 'Export this sort order as text.', gap = true,
+			  enabled = function(e) return e and not ns:GetSortOrder(e.id).builtin end,
+			  onClick = function(e) if ns.OpenShare then ns:OpenShare('SortOrder', e.id) end end },
+			{ icon = 'Import', title = 'Import', onClick = function() if ns.OpenImport then ns:OpenImport() end end },
 		},
 	})
 	Manager.list.sortColumn = 1

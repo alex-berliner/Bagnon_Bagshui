@@ -177,7 +177,7 @@ function ns:OpenMainMenu(frame, owner)
 		Title(root, L.Manage, ns.GOLD)
 		WithIcon(root:CreateButton(L.Categories .. '…', function() ns:OpenCategories() end), 'Category')
 		WithIcon(root:CreateButton(L.SortOrders .. '…', function() ns:OpenSortOrders() end), 'SortOrder')
-		WithIcon(root:CreateButton(L.Profiles .. '…', function() NotPorted('Profiles') end), 'Characters')
+		WithIcon(root:CreateButton(L.Profiles .. '…', function() ns:OpenProfiles() end), 'Characters')
 
 		Title(root, L.Toggle, ns.GOLD)
 		if isBank then

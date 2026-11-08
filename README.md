@@ -16,8 +16,10 @@ Built for WoW Forever (Interface 16001). Requires Bagnon.
 - Settings window (menu > Settings, or `/bagshui settings`) with Bags and Bank tabs: sizing, colors, view toggles, stock change timer, window scale and lock
 - Categories manager: create, duplicate, edit and delete custom categories; edit or reset built-ins; rule editor with validation and an Add Rule Function menu; directly assigned item list; shows which groups use each category
 - Sort Orders manager: create, duplicate, edit and delete custom sort orders with Bagshui's sort fields, per-field direction and reversed word order; custom orders appear in the group menu and the default sort order setting
+- Profiles: named Structure (groups, rows, empty slot stacking, default sort order) and Design (sizes, colors, view) profiles, picked per character for the bags and the bank; create, copy, rename, replace and delete them in the Profiles manager; new characters get a copy of the default profile
+- Import/Export: share profiles, categories and sort orders as text in Bagshui's export format (compressed and encoded, or readable)
 
-Not yet implemented: Catalog, the Profiles editor window, profession rules.
+Not yet implemented: Catalog, profession rules.
 
 ## Install
 

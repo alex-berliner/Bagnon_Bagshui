@@ -37,7 +37,11 @@ end
 
 function ns:AddSetting(sectionId, def)
 	local section = Settings.sections[sectionId] or self:AddSettingsSection(sectionId, sectionId, 2)
-	tinsert(section.items, def)
+	if def.first then
+		tinsert(section.items, 1, def)
+	else
+		tinsert(section.items, def)
+	end
 	if def.key then Settings.known[def.key] = true end
 	if Settings.window then
 		Settings.dirty = true
@@ -160,7 +164,7 @@ ns:AddSetting('structure', {
 	end,
 })
 ns:AddSetting('structure', {
-	type = 'button', label = 'Reset Structure', tip = 'Restore the default groups and rows for this window.',
+	type = 'button', label = 'Reset Structure', tip = 'Restore the default groups and rows in this window\'s Structure profile.',
 	set = function(frameId)
 		ns:Confirm(format('Reset the %s structure to the default groups?', frameId == 'bank' and L.Bank or L.Bags), function()
 			ns:ResetStructure(frameId)

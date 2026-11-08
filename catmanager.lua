@@ -184,6 +184,10 @@ local function BuildManager()
 					Manager:Update(e.id)
 				end)
 			  end },
+			{ icon = 'Share', title = 'Share', tip = 'Export this category as text.', gap = true,
+			  enabled = function(e) return e and not ns:IsBuiltinCategory(e.id) end,
+			  onClick = function(e) if ns.OpenShare then ns:OpenShare('Category', e.id) end end },
+			{ icon = 'Import', title = 'Import', onClick = function() if ns.OpenImport then ns:OpenImport() end end },
 		},
 	})
 	Manager.hint = UI:Text(Manager.footer, 'Double-click to edit. Categories are tested lowest sequence first; the first match wins.', 'GameFontDisableSmall')

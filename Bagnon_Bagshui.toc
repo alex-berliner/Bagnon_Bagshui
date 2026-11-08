@@ -28,4 +28,6 @@ ui.lua
 settings.lua
 catmanager.lua
 sortmanager.lua
+share.lua
+profilesui.lua
 slash.lua
