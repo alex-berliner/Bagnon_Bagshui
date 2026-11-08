@@ -152,7 +152,7 @@ function ns:LayoutItems(items)
 	-- 2. sort each group and stack empty slots
 	local stackEmpty = s.stackEmptySlots and not editMode
 	for group, list in pairs(byGroup) do
-		self:SortGroup(list, group.sortOrder)
+		self:SortGroup(list, group.sortOrder, s.defaultSortOrder)
 		if stackEmpty then
 			byGroup[group] = StackEmptySlots(list)
 		end

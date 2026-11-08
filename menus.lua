@@ -176,7 +176,7 @@ function ns:OpenMainMenu(frame, owner)
 
 		Title(root, L.Manage, ns.GOLD)
 		WithIcon(root:CreateButton(L.Categories .. '…', function() ns:OpenCategories() end), 'Category')
-		WithIcon(root:CreateButton(L.SortOrders .. '…', function() NotPorted('The Sort Orders manager') end), 'SortOrder')
+		WithIcon(root:CreateButton(L.SortOrders .. '…', function() ns:OpenSortOrders() end), 'SortOrder')
 		WithIcon(root:CreateButton(L.Profiles .. '…', function() NotPorted('Profiles') end), 'Characters')
 
 		Title(root, L.Toggle, ns.GOLD)
@@ -220,11 +220,13 @@ function ns:OpenGroupMenu(frame, widget)
 		sortMenu:CreateRadio('(' .. L.UseDefault .. ')', function() return group.sortOrder == nil end, function()
 			group.sortOrder = nil; ns:Refresh(false)
 		end)
-		for _, sortOrder in ipairs(ns.SORT_ORDERS) do
+		for _, sortOrder in ipairs(ns:AllSortOrders()) do
 			sortMenu:CreateRadio(sortOrder.name, function() return group.sortOrder == sortOrder.id end, function()
 				group.sortOrder = sortOrder.id; ns:Refresh(false)
 			end)
 		end
+		sortMenu:CreateDivider()
+		sortMenu:CreateButton(L.Manage .. '…', function() ns:OpenSortOrders() end)
 
 		root:CreateCheckbox(L.HideGroup, function() return group.hide end, function()
 			group.hide = not group.hide or nil; ns:Refresh(false)

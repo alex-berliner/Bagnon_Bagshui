@@ -150,6 +150,7 @@ ns:AddSetting('structure', {
 ns:AddSetting('structure', {
 	type = 'dropdown', key = 'defaultSortOrder', label = 'Default Sort Order',
 	tip = 'How groups are sorted when they don\'t have a specific sort order assigned.', apply = 'items',
+	manage = function() if ns.OpenSortOrders then ns:OpenSortOrders() end end,
 	choices = function()
 		local list = {}
 		for _, order in ipairs(ns:AllSortOrders()) do
@@ -261,6 +262,10 @@ function Settings:CreateWidget(parent, def)
 				end
 				for _, choice in ipairs(def.choices(Settings.frameId)) do
 					root:CreateRadio(choice.text, function() return Get(def) == choice.value end, function() Set(def, choice.value) end)
+				end
+				if def.manage then
+					root:CreateDivider()
+					root:CreateButton(L.Manage .. '…', def.manage)
 				end
 			end, title, def.tip)
 		height = 38

@@ -125,7 +125,7 @@ end
 function ns:AllStructures()
 	local list = {}
 	for _, id in ipairs(self.FRAMES) do
-		tinsert(list, { label = id == 'bank' and self.L.Bank or self.L.Bags, structure = self:GetStructure(id) })
+		tinsert(list, { label = id == 'bank' and self.L.Bank or self.L.Bags, structure = self:GetStructure(id), frameId = id })
 	end
 	return list
 end

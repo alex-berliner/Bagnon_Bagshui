@@ -27,4 +27,5 @@ editmode.lua
 ui.lua
 settings.lua
 catmanager.lua
+sortmanager.lua
 slash.lua
