@@ -16,6 +16,7 @@ core.lua
 items.lua
 character.lua
 usable.lua
+periodictable.lua
 rules.lua
 categories.lua
 sortorders.lua

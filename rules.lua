@@ -10,7 +10,8 @@
 	- Soulbound()/BindsOnEquip() use C_Container isBound and the bind type instead of tooltip scanning.
 	- Usable() reads red tooltip text from C_TooltipInfo (see usable.lua).
 	- ProfessionCraft()/ProfessionReagent() use recipes recorded from the profession window (character.lua).
-	- PeriodicTable(), Outfit() and Wishlist() are stubs (false).
+	- PeriodicTable() only knows the sets bundled in periodictable.lua; other set names are rule errors.
+	- Outfit() and Wishlist() are stubs (false).
 --]]
 
 local ADDON, ns = ...
@@ -182,7 +183,6 @@ function F.NameExact(...)
 	return TestString(item.name, {...})
 end
 
-function F.PeriodicTable() return false end
 function F.Outfit() return false end
 function F.Wishlist() return false end
 
@@ -193,6 +193,25 @@ end
 
 function F.ProfessionReagent(...)
 	return ns:TestProfessionItem(item.id, ns.char and ns.char.professionReagents, {...})
+end
+
+-- PeriodicTable:ItemInSet() over the sets bundled in periodictable.lua
+function F.PeriodicTable(...)
+	if select('#', ...) == 0 then
+		error('PeriodicTable() needs at least one set name', 0)
+	end
+	if not item.id or item.id == 0 then
+		return false
+	end
+	for _, set in ipairs({...}) do
+		local found = ns:ItemInPeriodicTableSet(item.id, set)
+		if found == nil then
+			error(format('PeriodicTable set "%s" is not included in Bagnon_Bagshui', tostring(set)), 0)
+		elseif found then
+			return true
+		end
+	end
+	return false
 end
 
 function F.Quality(...)

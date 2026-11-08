@@ -7,7 +7,6 @@
 	the first match wins and anything left over goes to Uncategorized.
 
 	Differences from Bagshui:
-	- PeriodicTable() sets are replaced by explicit item ID lists (bandages, anti-venom).
 	- Direct item assignments (edit mode) win over every rule instead of joining the category's list.
 --]]
 
@@ -69,9 +68,7 @@ ns.BUILTIN_CATEGORIES = {
 	{ id = 'Disguises', name = 'Disguises', sequence = 64, rule = 'Name("Hallowed Wand")',
 	  list = { 20557, 21212, 18258, 8529, 21213, 6657, 17712, 50744 } },
 	{ id = 'Bandages', name = 'First Aid',
-	  rule = '(Type("Consumable") and Name("Bandage", "Anti-Venom")) or Subtype("Bandage")',
-	  list = { 1251, 2581, 3530, 3531, 6450, 6451, 8544, 8545, 14529, 14530, 19066, 19067, 19068, 19307,
-	           20065, 20066, 20067, 20232, 20234, 20235, 20237, 20243, 20244, 6452, 6453, 19440 } },
+	  rule = '(Type("Consumable") and Name("Bandage", "Anti-Venom")) or Subtype("Bandage") or PeriodicTable("Consumable.Bandage", "Misc.Antivenom")' },
 	{ id = 'TradeGoods', name = 'Trade Goods', sequence = 90, generic = true, rule = 'Type("Trade Goods") or BagType(AllProfessionBags)' },
 	{ id = 'Explosives', name = 'Explosives', sequence = 89, rule = 'Subtype("Explosives")' },
 	{ id = 'Bags', name = 'Bags', sequence = 88, rule = 'Type("Container", "Quiver")' },
