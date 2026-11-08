@@ -109,7 +109,7 @@ function ns:LayoutItems(items)
 	if not self:IsActive(frame) then return end
 
 	local state = self:State(frame)
-	local s = self.db.settings
+	local s = self:FrameSettings(frame.id)
 	local structure = self:GetStructure(frame.id)
 	self:ValidateStructure(structure)
 
@@ -152,7 +152,7 @@ function ns:LayoutItems(items)
 	-- 2. sort each group and stack empty slots
 	local stackEmpty = s.stackEmptySlots and not editMode
 	for group, list in pairs(byGroup) do
-		self:SortGroup(list, group.sortOrder)
+		self:SortGroup(list, group.sortOrder, s.defaultSortOrder)
 		if stackEmpty then
 			byGroup[group] = StackEmptySlots(list)
 		end
@@ -165,7 +165,7 @@ function ns:LayoutItems(items)
 	local margin = s.itemMargin + SKIN.itemSlotMarginFudge
 	local padding = s.groupPadding + SKIN.groupPaddingFudge + (SKIN.itemSlotMarginFudge / 2) * scale
 	local groupMargin = s.groupMargin + SKIN.groupMarginFudge
-	local showLabels = s.showGroupLabels or editMode
+	local showLabels = (s.showGroupLabels and not s.hideGroupLabelsOverride) or editMode
 	local labelHeight = self:LabelHeight(items)
 	local maxColumns = frame.id == 'bank' and s.windowMaxColumnsBank or s.windowMaxColumns
 

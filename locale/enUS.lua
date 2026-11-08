@@ -207,6 +207,8 @@ local strings = {
 		'/bagshui reset - reset the bag and bank structure (groups and rows)',
 		'/bagshui resetall - also forget item assignments, hidden items and custom categories',
 		'/bagshui edit - toggle Edit Mode in the bags',
+		'/bagshui settings - open the settings window',
+		'/bagshui catalog [search] - account-wide inventory',
 		'/bagshui columns <n> - maximum item columns per row in the bags',
 	},
 }

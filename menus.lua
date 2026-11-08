@@ -31,11 +31,6 @@ local function Title(root, text, color)
 	return root:CreateTitle(color and (color .. text .. '|r') or text)
 end
 
-local function NotPorted(what)
-	ns:Print(format('%s is not available in this port.', what))
-end
-
-
 --[[ Toolbar actions ]]--
 
 function ns:OpenSearch(frame)
@@ -80,10 +75,6 @@ function ns:ToggleKeyring(frame)
 		self.Bagnon.Frames:Show('inventory')
 	end
 	self:Refresh(false)
-end
-
-function ns:ToggleCatalog()
-	NotPorted(L.Catalog)
 end
 
 function ns:CharacterMenu(frame, mouse)
@@ -164,8 +155,7 @@ function ns:OpenMainMenu(frame, owner)
 		WithIcon(root:CreateCheckbox(L.EditMode, function() return state.editMode end, function()
 			ns:SetEditMode(frame, not state.editMode)
 		end), 'Edit')
-		local settings = WithIcon(root:CreateButton(L.Settings .. '…'), 'Settings')
-		ns:AddSettingsMenu(settings, frame)
+		WithIcon(root:CreateButton(L.Settings .. '…', function() ns:OpenSettings(frame.id) end), 'Settings')
 
 		Title(root, L.Actions, ns.GOLD)
 		WithIcon(root:CreateButton(L.Search, function() ns:OpenSearch(frame) end), 'Search')
@@ -176,9 +166,9 @@ function ns:OpenMainMenu(frame, owner)
 		WithIcon(root:CreateButton(L.Character, function() ns:CharacterMenu(frame, 'LeftButton') end), 'CharacterRobed')
 
 		Title(root, L.Manage, ns.GOLD)
-		WithIcon(root:CreateButton(L.Categories .. '…', function() NotPorted('The Categories manager') end), 'Category')
-		WithIcon(root:CreateButton(L.SortOrders .. '…', function() NotPorted('The Sort Orders manager') end), 'SortOrder')
-		WithIcon(root:CreateButton(L.Profiles .. '…', function() NotPorted('Profiles') end), 'Characters')
+		WithIcon(root:CreateButton(L.Categories .. '…', function() ns:OpenCategories() end), 'Category')
+		WithIcon(root:CreateButton(L.SortOrders .. '…', function() ns:OpenSortOrders() end), 'SortOrder')
+		WithIcon(root:CreateButton(L.Profiles .. '…', function() ns:OpenProfiles() end), 'Characters')
 
 		Title(root, L.Toggle, ns.GOLD)
 		if isBank then
@@ -187,48 +177,9 @@ function ns:OpenMainMenu(frame, owner)
 			WithIcon(root:CreateButton(L.Bank, function() ns.Bagnon.Frames:Toggle('bank') end), 'Bank')
 		end
 		WithIcon(root:CreateCheckbox(L.Keyring, function() return ns.db.showKeyring end, function() ns:ToggleKeyring(frame) end), 'Keyring')
-		WithIcon(root:CreateButton(L.Catalog, function() ns:ToggleCatalog() end), 'Catalog'):SetEnabled(false)
+		WithIcon(root:CreateCheckbox(L.Catalog, function() return ns:IsCatalogShown() end, function() ns:ToggleCatalog() end), 'Catalog')
 	end)
 end
-
-function ns:AddSettingsMenu(root, frame)
-	local s = self.db.settings
-	local function Changed()
-		ns:Refresh(true)
-	end
-
-	local columnsKey = frame.id == 'bank' and 'windowMaxColumnsBank' or 'windowMaxColumns'
-	local columns = root:CreateButton('Maximum Columns')
-	for n = 8, 24 do
-		columns:CreateRadio(tostring(n), function() return s[columnsKey] == n end, function() s[columnsKey] = n; Changed() end)
-	end
-
-	local size = root:CreateButton('Item Size')
-	for _, n in ipairs({ 28, 30, 32, 35, 37, 40 }) do
-		size:CreateRadio(tostring(n), function() return s.itemSize == n end, function() s.itemSize = n; Changed() end)
-	end
-
-	local order = root:CreateButton('Default Sort Order')
-	for _, sortOrder in ipairs(self.SORT_ORDERS) do
-		order:CreateRadio(sortOrder.name, function() return s.defaultSortOrder == sortOrder.id end, function()
-			s.defaultSortOrder = sortOrder.id; Changed()
-		end)
-	end
-
-	root:CreateCheckbox('Stack Empty Slots', function() return s.stackEmptySlots end, function() s.stackEmptySlots = not s.stackEmptySlots; Changed() end)
-	root:CreateCheckbox('Show Group Labels', function() return s.showGroupLabels end, function() s.showGroupLabels = not s.showGroupLabels; Changed() end)
-	root:CreateCheckbox('Active Quest Badges', function() return s.itemActiveQuestBadges end, function() s.itemActiveQuestBadges = not s.itemActiveQuestBadges; Changed() end)
-	root:CreateCheckbox(L.Setting_itemUsableColors, function() return s.itemUsableColors end, function() s.itemUsableColors = not s.itemUsableColors; Changed() end)
-	local forced = s.colorblindMode and (LIGHTYELLOW_FONT_COLOR_CODE .. ' √|r') or ''  -- on because of Colorblind Mode
-	root:CreateCheckbox(L.Setting_itemUsableBadges .. forced, function() return s.itemUsableBadges end, function() s.itemUsableBadges = not s.itemUsableBadges; Changed() end)
-	root:CreateCheckbox(L.Setting_itemQualityBadges .. forced, function() return s.itemQualityBadges end, function() s.itemQualityBadges = not s.itemQualityBadges; Changed() end)
-	root:CreateCheckbox(L.Setting_colorblindMode, function() return s.colorblindMode end, function() s.colorblindMode = not s.colorblindMode; Changed() end)
-	root:CreateCheckbox('Hearthstone in Footer', function() return s.hearthInFooter end, function() s.hearthInFooter = not s.hearthInFooter; Changed() end)
-	root:CreateCheckbox('Use Bagshui for the Bank', function() return s.bank end, function() s.bank = not s.bank; ns:ApplyEnabled() end)
-	root:CreateDivider()
-	root:CreateButton('Reset Structure', function() ns:ResetStructure(frame.id); Changed() end)
-end
-
 
 --[[ Group menu (Inventory:InitMenus "Group") ]]--
 
@@ -254,16 +205,19 @@ function ns:OpenGroupMenu(frame, widget)
 				ns:ToggleCategoryInGroup(frame, id, group)
 			end)
 		end)
+		categories:CreateButton(L.Manage .. '…', function() ns:OpenCategories() end)
 
 		local sortMenu = root:CreateButton(L.SortOrder)
 		sortMenu:CreateRadio('(' .. L.UseDefault .. ')', function() return group.sortOrder == nil end, function()
 			group.sortOrder = nil; ns:Refresh(false)
 		end)
-		for _, sortOrder in ipairs(ns.SORT_ORDERS) do
+		for _, sortOrder in ipairs(ns:AllSortOrders()) do
 			sortMenu:CreateRadio(sortOrder.name, function() return group.sortOrder == sortOrder.id end, function()
 				group.sortOrder = sortOrder.id; ns:Refresh(false)
 			end)
 		end
+		sortMenu:CreateDivider()
+		sortMenu:CreateButton(L.Manage .. '…', function() ns:OpenSortOrders() end)
 
 		root:CreateCheckbox(L.HideGroup, function() return group.hide end, function()
 			group.hide = not group.hide or nil; ns:Refresh(false)

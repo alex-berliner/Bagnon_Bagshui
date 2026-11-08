@@ -131,9 +131,45 @@ end
 
 
 --[[ Lookup ]]--
+-- Built-in categories are read-only; edits to them are stored as overrides (db.categoryOverrides[id])
+-- and merged on top, so Reset brings back Bagshui's definition.
+
+local merged = {}
+
+function ns:CategoryOverrides()
+	self.db.categoryOverrides = type(self.db.categoryOverrides) == 'table' and self.db.categoryOverrides or {}
+	return self.db.categoryOverrides
+end
 
 function ns:GetCategory(id)
-	return builtin[id] or (self.db and self.db.customCategories[id])
+	local base = builtin[id]
+	if base then
+		local override = self.db and self.db.categoryOverrides and self.db.categoryOverrides[id]
+		if not override or not next(override) then
+			return base
+		end
+		local category = merged[id]
+		if not category then
+			category = setmetatable({}, { __index = base })
+			for k, v in pairs(override) do category[k] = v end
+			merged[id] = category
+		end
+		return category
+	end
+	return self.db and self.db.customCategories[id]
+end
+
+function ns:IsBuiltinCategory(id)
+	return builtin[id] and true or false
+end
+
+function ns:BuiltinCategory(id)
+	return builtin[id]
+end
+
+function ns:IsCategoryModified(id)
+	local override = builtin[id] and self.db.categoryOverrides and self.db.categoryOverrides[id]
+	return override and next(override) ~= nil or false
 end
 
 function ns:CategoryName(id)
@@ -166,6 +202,142 @@ function ns:CreateCategory(name)
 	self.db.customCategories[id] = { id = id, name = name, sequence = DEFAULT_SEQUENCE, list = {} }
 	self.categoryCache = {}
 	return id
+end
+
+
+--[[ Editing (Categories.Ui / ObjectList Save, Clone, Delete) ]]--
+
+local EDITABLE = { 'name', 'nameSort', 'sequence', 'rule', 'list', 'classes' }
+
+local function Copy(value)
+	return type(value) == 'table' and CopyTable(value) or value
+end
+
+local function Same(a, b)
+	if type(a) ~= type(b) then
+		-- nil, '' and {} all mean "not set"
+		local function Empty(v) return v == nil or v == '' or (type(v) == 'table' and next(v) == nil) end
+		return Empty(a) and Empty(b)
+	end
+	if type(a) ~= 'table' then return a == b end
+	for k, v in pairs(a) do
+		if not Same(v, b[k]) then return false end
+	end
+	for k, v in pairs(b) do
+		if a[k] == nil and not Same(nil, v) then return false end
+	end
+	return true
+end
+ns.SameValue = Same
+
+--- Plain editable copy of a category's effective definition.
+function ns:CategoryData(id)
+	local category = self:GetCategory(id)
+	if not category then return end
+	local data = { id = id }
+	for _, key in ipairs(EDITABLE) do
+		data[key] = Copy(category[key])
+	end
+	data.builtin = builtin[id] and true or nil
+	return data
+end
+
+function ns:CategoriesChanged(id)
+	wipe(merged)
+	self.categoryCache = {}
+	if id and self.ruleErrors then self.ruleErrors[id] = nil end
+	if self.Refresh then self:Refresh(true) end
+	if self.OnCategoriesChanged then self:OnCategoriesChanged(id) end
+end
+
+function ns:NewCategoryId()
+	local n = 1
+	while self.db.customCategories['Custom' .. n] do n = n + 1 end
+	return 'Custom' .. n
+end
+
+--- Save a category. `id` nil creates a custom category. Returns the id.
+function ns:SaveCategory(id, data)
+	if id and builtin[id] then
+		local base, override = builtin[id], {}
+		for _, key in ipairs(EDITABLE) do
+			if not Same(data[key], base[key]) then
+				override[key] = Copy(data[key])
+				if override[key] == nil then override[key] = false end
+			end
+		end
+		self:CategoryOverrides()[id] = next(override) and override or nil
+	else
+		id = id or self:NewCategoryId()
+		local category = self.db.customCategories[id] or { id = id }
+		for _, key in ipairs(EDITABLE) do
+			category[key] = Copy(data[key])
+		end
+		category.id = id
+		category.name = (category.name and category.name ~= '') and category.name or id
+		category.sequence = tonumber(category.sequence) or DEFAULT_SEQUENCE
+		if not category.classes then category.list = category.list or {} end
+		self.db.customCategories[id] = category
+	end
+	self:CategoriesChanged(id)
+	return id
+end
+
+function ns:ResetCategory(id)
+	if builtin[id] and self.db.categoryOverrides then
+		self.db.categoryOverrides[id] = nil
+		self:CategoriesChanged(id)
+	end
+end
+
+function ns:DuplicateCategory(id, name)
+	local data = self:CategoryData(id)
+	if not data then return end
+	data.name = name or format('%s (Copy)', data.name or id)
+	data.builtin = nil
+	if data.sequence == nil then data.sequence = DEFAULT_SEQUENCE end
+	return self:SaveCategory(nil, data)
+end
+
+function ns:DeleteCategory(id)
+	if builtin[id] or not self.db.customCategories[id] then return false end
+	self.db.customCategories[id] = nil
+	for itemID, assigned in pairs(self.db.assignments) do
+		if assigned == id then self.db.assignments[itemID] = nil end
+	end
+	for _, entry in ipairs(self:AllStructures()) do
+		for _, row in ipairs(entry.structure.layout or {}) do
+			for _, group in ipairs(row) do
+				if group.categories then tDeleteItem(group.categories, id) end
+			end
+		end
+	end
+	self:CategoriesChanged(id)
+	return true
+end
+
+--- Where a category is used: { "Bags: Food [2:1]", ... } (Profiles:GetObjectUsesInStructure)
+function ns:CategoryUses(id)
+	local uses = {}
+	for _, entry in ipairs(self:AllStructures()) do
+		for r, row in ipairs(entry.structure.layout or {}) do
+			for c, group in ipairs(row) do
+				if group.categories and tContains(group.categories, id) then
+					local name = (group.name and group.name ~= '') and group.name or self.L.UnnamedGroup
+					tinsert(uses, format('%s: %s [%d:%d]', entry.label, name, r, c))
+				end
+			end
+		end
+	end
+	return uses
+end
+
+--- All category IDs for the manager, built-ins first then custom, including Uncategorized.
+function ns:ManagedCategoryIds()
+	local ids = {}
+	for _, category in ipairs(self.BUILTIN_CATEGORIES) do tinsert(ids, category.id) end
+	for id in pairs(self.db.customCategories) do tinsert(ids, id) end
+	return ids
 end
 
 

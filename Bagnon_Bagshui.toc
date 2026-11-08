@@ -30,4 +30,11 @@ layout.lua
 skin.lua
 menus.lua
 editmode.lua
+ui.lua
+settings.lua
+catmanager.lua
+sortmanager.lua
+share.lua
+profilesui.lua
+catalog.lua
 slash.lua

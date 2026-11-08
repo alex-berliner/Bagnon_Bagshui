@@ -29,7 +29,8 @@ end
 --[[ Icon buttons (Ui:CreateIconButton) ]]--
 
 local function SetIconColors(button)
-	local color = ns.db.settings.toolbarButtonColor or ns.COLOR.YELLOW
+	local s = button.bshFrameId and ns:FrameSettings(button.bshFrameId) or ns.db.settings
+	local color = s.toolbarButtonColor or ns.COLOR.YELLOW
 	local normal = button:GetNormalTexture()
 	if button.checked then
 		normal:SetVertexColor(1, 1, 1, 1)
@@ -167,6 +168,10 @@ function ns:GetChrome(frame)
 		entry[1]:SetPoint('RIGHT', anchor, 'LEFT', entry[2], 0)
 		anchor = entry[1]
 	end
+	for _, button in pairs(tb) do
+		button.bshFrameId = frame.id
+	end
+	chrome.menu.bshFrameId, chrome.edit.bshFrameId = frame.id, frame.id
 
 	-- footer: bag bar on the left; hearthstone and money on the right
 	local footer = CreateFrame('Frame', nil, chrome)
@@ -238,7 +243,7 @@ function ns:LayoutFrame(frame)
 
 	local state = self:State(frame)
 	local chrome = self:GetChrome(frame)
-	local s = self.db.settings
+	local s = self:FrameSettings(frame.id)
 	chrome:Show()
 	chrome.bg:Show()
 	chrome.bg:SetBackdropColor(unpack(s.windowBackground))
@@ -260,7 +265,7 @@ function ns:LayoutFrame(frame)
 	local footerHeight = 37 * (s.itemSize / 37) * BAG_BAR_SCALE
 	chrome.footer:SetHeight(footerHeight)
 	local bagWidth = 0
-	frame:PlaceWidget('BagGroup', function(bags)
+	frame:PlaceWidget('BagGroup', s.showBagBar ~= false and function(bags)
 		local scale = footerHeight / 32
 		bags:SetScale(scale)
 		bags:SetPoint('BOTTOMLEFT', chrome.footer, 'BOTTOMLEFT', 0, 0)
@@ -271,7 +276,7 @@ function ns:LayoutFrame(frame)
 	-- money (Bagnon MoneyFrame) and hearthstone
 	local moneyWidth = 0
 	local moneyAnchor = chrome.footer
-	if frame:HasMoney() then
+	if frame:HasMoney() and s.showMoney ~= false then
 		frame:PlaceWidget('MoneyFrame', function(money)
 			money:SetPoint('RIGHT', chrome.footer, 'RIGHT', 0, 0)
 			moneyWidth = money:GetWidth()
@@ -349,7 +354,8 @@ function ns:UpdateChrome(frame)
 	tb.showHide:SetEnabled((state.hasHiddenGroups or state.hasHiddenItems or state.showHidden) and true or false)
 	tb.highlight:SetEnabled((self:HasChanges(frame) or state.highlightChanges) and true or false)
 	tb.keyring:SetEnabled((HasKey and HasKey() and KEYRING_CONTAINER) and true or false)
-	tb.catalog:SetEnabled(false)  -- not ported
+	tb.catalog:SetEnabled(self.ToggleCatalog and true or false)
+	SetChecked(tb.catalog, self.IsCatalogShown and self:IsCatalogShown())
 	SetChecked(tb.showHide, state.showHidden)
 	SetChecked(tb.highlight, state.highlightChanges)
 	SetChecked(tb.keyring, self.db.showKeyring)

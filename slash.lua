@@ -39,6 +39,13 @@ local function Slash(msg)
 			ns:SetEditMode(frame, not ns:State(frame).editMode)
 		end
 
+	elseif command == 'settings' or command == 'config' then
+		ns:ToggleSettings()
+
+	elseif command == 'catalog' then
+		local search = strtrim(((msg or ''):gsub('^%s*%S+', '', 1)))
+		if search ~= '' then ns:OpenCatalog(search) else ns:ToggleCatalog() end
+
 	elseif command == 'columns' and tonumber(arg) then
 		ns.db.settings.windowMaxColumns = max(4, min(40, floor(tonumber(arg))))
 		ns:Print(L.Slash_MaxColumns, ns.db.settings.windowMaxColumns)
