@@ -12,6 +12,7 @@ Built for WoW Forever (Interface 16001). Requires Bagnon.
 
 - Rule-based auto-categories ported from Bagshui (Food, Drink, Health, Mana, Buffs, Trade Goods, Quest Items, Bind on Equip, Class Items, and more)
 - Groups laid out in right-aligned rows, items filling from the bottom-right
+- Compact Rows (on by default): a row moves up into the row below when there is room, so the window stays as short as possible
 - All empty slots collapsed into one "Empty" slot with a count
 - Item badges: new (starburst), stack count up/down (arrows), quest item (?)
 - Unusable items tinted red (already known recipes green), with optional unusable and quality badges

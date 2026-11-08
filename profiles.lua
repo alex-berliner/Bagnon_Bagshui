@@ -69,7 +69,7 @@ end
 -- Settings stored in profiles (BS_SETTING_PROFILE_SCOPE); everything else stays account-wide in db.settings
 ns.PROFILE_TYPES = { 'Structure', 'Design' }
 ns.PROFILE_KEYS = {
-	Structure = { 'stackEmptySlots', 'defaultSortOrder', 'hideGroupLabelsOverride' },
+	Structure = { 'stackEmptySlots', 'compactRows', 'defaultSortOrder', 'hideGroupLabelsOverride' },
 	Design = {
 		'windowMaxColumns', 'windowMaxColumnsBank', 'itemSize', 'itemMargin', 'groupMargin', 'groupPadding',
 		'showGroupLabels', 'itemActiveQuestBadges', 'hearthInFooter', 'showBagBar', 'showMoney',

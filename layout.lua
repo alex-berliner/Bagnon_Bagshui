@@ -104,6 +104,86 @@ end
 
 --[[ Layout ]]--
 
+-- Group widths (in items) for one row, shrunk until the row fits maxColumns (Inventory:UpdateWindow).
+-- Returns widths, row height in items.
+local function FitRow(counts, editMode, maxColumns)
+	local n, widths = #counts, {}
+	local rowWidth, rowHeight = 0, 1
+	for i, count in ipairs(counts) do
+		widths[i] = (count == 0 and editMode) and 1 or count
+		rowWidth = rowWidth + widths[i]
+	end
+
+	while rowWidth > maxColumns do
+		rowHeight = rowHeight + 1
+		local unshrinkable
+		repeat
+			rowWidth, unshrinkable = 0, 0
+			for i = 1, n do
+				if widths[i] > 1 and counts[i] / (widths[i] - 1) <= rowHeight then
+					widths[i] = widths[i] - 1
+				else
+					unshrinkable = unshrinkable + 1
+				end
+				rowWidth = rowWidth + widths[i]
+			end
+		until rowWidth <= maxColumns or unshrinkable >= n
+
+		-- more groups than columns: nothing can shrink any further, so let the row overflow
+		local canShrink = false
+		for _, w in ipairs(widths) do
+			if w > 1 then canShrink = true break end
+		end
+		if not canShrink then break end
+	end
+	return widths, rowHeight
+end
+
+-- Rows to draw. Normally one per structure row. With Compact Rows, a row is merged into the row
+-- below it when the merged row is no taller than the taller of the two; the upper row's groups stay
+-- at the right end. Edit Mode always shows the real structure so move targets match it.
+local function DisplayRows(layout, byGroup, showHidden, editMode, compact, maxColumns, state)
+	local display = {}
+	for rowNum, row in ipairs(layout) do
+		local entries, counts, total = {}, {}, 0
+		for column, group in ipairs(row) do
+			if group.hide then state.hasHiddenGroups = true end
+			local count = (group.hide and not showHidden) and 0 or #(byGroup[group] or {})
+			if count > 0 or editMode then
+				tinsert(entries, { group = group, row = rowNum, column = column })
+				tinsert(counts, count)
+				total = total + count
+			end
+		end
+
+		if total > 0 or editMode then
+			local _, height = FitRow(counts, editMode, maxColumns)
+			local last = display[#display]
+			local merged = false
+			if compact and last then
+				local mergedCounts, mergedEntries = {}, {}
+				for i, count in ipairs(counts) do
+					tinsert(mergedCounts, count)
+					tinsert(mergedEntries, entries[i])
+				end
+				for i, count in ipairs(last.counts) do
+					tinsert(mergedCounts, count)
+					tinsert(mergedEntries, last.entries[i])
+				end
+				local _, mergedHeight = FitRow(mergedCounts, false, maxColumns)
+				if mergedHeight <= max(height, last.height) then
+					last.entries, last.counts, last.height = mergedEntries, mergedCounts, mergedHeight
+					merged = true
+				end
+			end
+			if not merged then
+				tinsert(display, { rowNum = rowNum, entries = entries, counts = counts, height = height })
+			end
+		end
+	end
+	return display
+end
+
 function ns:LayoutItems(items)
 	local frame = items.frame
 	if not self:IsActive(frame) then return end
@@ -198,44 +278,13 @@ function ns:LayoutItems(items)
 		target:Show()
 	end
 
-	for rowNum, row in ipairs(layout) do
-		-- group widths in items, then shrink to fit (Inventory:UpdateWindow)
-		local counts, widths = {}, {}
-		local total = 0
-		for column, group in ipairs(row) do
-			if group.hide then state.hasHiddenGroups = true end
-			local count = (group.hide and not showHidden) and 0 or #(byGroup[group] or {})
-			counts[column] = count
-			widths[column] = (count == 0 and editMode) and 1 or count
-			total = total + count
-		end
+	local display = DisplayRows(layout, byGroup, showHidden, editMode, s.compactRows and not editMode, maxColumns, state)
 
-		local rowWidth, rowHeight = 0, 1
-		for _, w in ipairs(widths) do rowWidth = rowWidth + w end
-		while rowWidth > maxColumns do
-			rowHeight = rowHeight + 1
-			local unshrinkable
-			repeat
-				rowWidth, unshrinkable = 0, 0
-				for column in ipairs(row) do
-					if widths[column] > 1 and counts[column] / (widths[column] - 1) <= rowHeight then
-						widths[column] = widths[column] - 1
-					else
-						unshrinkable = unshrinkable + 1
-					end
-					rowWidth = rowWidth + widths[column]
-				end
-			until rowWidth <= maxColumns or unshrinkable >= #row
+	for _, line in ipairs(display) do
+		local rowNum, entries = line.rowNum, line.entries
+		local widths, rowHeight = FitRow(line.counts, editMode, maxColumns)
 
-			-- more groups than columns: nothing can shrink any further, so let the row overflow
-			local canShrink = false
-			for _, w in ipairs(widths) do
-				if w > 1 then canShrink = true break end
-			end
-			if not canShrink then break end
-		end
-
-		if total > 0 or editMode then
+		do
 			local height = rowHeight * (slotSize + margin) + margin + padding * 2
 			if editMode then
 				height = height + labelHeight
@@ -245,16 +294,17 @@ function ns:LayoutItems(items)
 
 			local x = edge
 			if editMode then
-				AddTarget('column', rowNum, #row + 1, x - SKIN.editModeGap / 2 - SKIN.moveTargetThin / 2, y, SKIN.moveTargetThin, height)
+				AddTarget('column', rowNum, #layout[rowNum] + 1, x - SKIN.editModeGap / 2 - SKIN.moveTargetThin / 2, y, SKIN.moveTargetThin, height)
 			end
 
-			for column = #row, 1, -1 do
-				local group = row[column]
-				if widths[column] > 0 then
-					local width = widths[column] * (slotSize + margin) + margin + padding * 2
+			for index = #entries, 1, -1 do
+				local entry = entries[index]
+				local group, column = entry.group, entry.column
+				if widths[index] > 0 then
+					local width = widths[index] * (slotSize + margin) + margin + padding * 2
 					groupIndex = groupIndex + 1
 					local widget = self:AcquireGroupFrame(items, groupIndex)
-					widget.group, widget.row, widget.column = group, rowNum, column
+					widget.group, widget.row, widget.column = group, entry.row, column
 					widget:ClearAllPoints()
 					widget:SetPoint('TOPRIGHT', items, 'TOPRIGHT', -x, -y)
 					widget:SetSize(width, height)
@@ -285,7 +335,7 @@ function ns:LayoutItems(items)
 
 					-- items: reverse order from the bottom-right corner (Inventory:AssignItemsToSlots)
 					local list = (group.hide and not showHidden) and {} or (byGroup[group] or {})
-					local perRow = widths[column]
+					local perRow = widths[index]
 					local placed = 0
 					for position = #list, 1, -1 do
 						local item = list[position]

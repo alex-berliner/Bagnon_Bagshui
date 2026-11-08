@@ -64,6 +64,7 @@ ns.DEFAULT_SETTINGS = {
 	groupMargin = 8,
 	groupPadding = 0,
 	stackEmptySlots = true,
+	compactRows = true,  -- merge a row into the one below when that doesn't make it taller
 	showGroupLabels = true,
 	defaultSortOrder = 'Default',
 	itemStockChangeExpiration = 45,  -- minutes

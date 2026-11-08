@@ -148,6 +148,10 @@ ns:AddSetting('structure', {
 	tip = 'Combine empty slots into single stacks (profession bags stack separately).', apply = 'items',
 })
 ns:AddSetting('structure', {
+	type = 'check', key = 'compactRows', label = 'Compact Rows',
+	tip = 'Move a row up into the row below it when there is room, so the window is shorter. Edit Mode always shows the real rows.', apply = 'items',
+})
+ns:AddSetting('structure', {
 	type = 'check', key = 'hideGroupLabelsOverride', label = 'Hide Group Labels',
 	tip = 'Suppress group labels, even if the Design Labels setting is enabled.',
 })
