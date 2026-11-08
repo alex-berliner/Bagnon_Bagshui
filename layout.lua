@@ -104,39 +104,31 @@ end
 
 --[[ Layout ]]--
 
--- Group widths (in items) for one row, shrunk until the row fits maxColumns (Inventory:UpdateWindow).
--- Returns widths, row height in items.
+-- Group widths (in items) for one row so the row fits maxColumns. Returns widths, row height in items.
+-- Uses the fewest item lines that fit, then makes every group exactly as wide as it needs for that
+-- many lines (ceil(count / lines)). Bagshui's Inventory:UpdateWindow shrinks one column at a time
+-- instead, which leaves big groups wide with a short, ragged top line when a row wraps.
 local function FitRow(counts, editMode, maxColumns)
-	local n, widths = #counts, {}
-	local rowWidth, rowHeight = 0, 1
-	for i, count in ipairs(counts) do
-		widths[i] = (count == 0 and editMode) and 1 or count
-		rowWidth = rowWidth + widths[i]
-	end
-
-	while rowWidth > maxColumns do
-		rowHeight = rowHeight + 1
-		local unshrinkable
-		repeat
-			rowWidth, unshrinkable = 0, 0
-			for i = 1, n do
-				if widths[i] > 1 and counts[i] / (widths[i] - 1) <= rowHeight then
-					widths[i] = widths[i] - 1
-				else
-					unshrinkable = unshrinkable + 1
-				end
-				rowWidth = rowWidth + widths[i]
-			end
-		until rowWidth <= maxColumns or unshrinkable >= n
-
-		-- more groups than columns: nothing can shrink any further, so let the row overflow
-		local canShrink = false
-		for _, w in ipairs(widths) do
-			if w > 1 then canShrink = true break end
+	local function WidthsAt(lines)
+		local widths, total = {}, 0
+		for i, count in ipairs(counts) do
+			local w = count == 0 and (editMode and 1 or 0) or math.ceil(count / lines)
+			widths[i] = w
+			total = total + w
 		end
-		if not canShrink then break end
+		return widths, total
 	end
-	return widths, rowHeight
+
+	local most = 1
+	for _, count in ipairs(counts) do most = max(most, count) end
+	for lines = 1, most do
+		local widths, total = WidthsAt(lines)
+		if total <= maxColumns then
+			return widths, lines
+		end
+	end
+	-- more groups than columns: every group is one column wide and the row overflows
+	return (WidthsAt(most)), most
 end
 
 -- Rows to draw. Normally one per structure row. With Compact Rows, a row is merged into the row
