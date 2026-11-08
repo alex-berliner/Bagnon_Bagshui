@@ -4,6 +4,10 @@ A [Bagnon](https://github.com/Jaliborc/Bagnon) extension that makes Bagnon's bag
 
 Built for WoW Forever (Interface 16001). Requires Bagnon.
 
+![Bags with auto-categorized groups](Screenshots/bags.png)
+
+![Account-wide Catalog](Screenshots/catalog.png)
+
 ## Features
 
 - Rule-based auto-categories ported from Bagshui (Food, Drink, Health, Mana, Buffs, Trade Goods, Quest Items, Bind on Equip, Class Items, and more)
