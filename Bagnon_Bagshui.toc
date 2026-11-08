@@ -24,4 +24,6 @@ layout.lua
 skin.lua
 menus.lua
 editmode.lua
+ui.lua
+settings.lua
 slash.lua

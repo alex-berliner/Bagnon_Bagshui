@@ -11,6 +11,7 @@ local HELP = {
 	'/bagshui reset - reset the bag and bank structure (groups and rows)',
 	'/bagshui resetall - also forget item assignments, hidden items and custom categories',
 	'/bagshui edit - toggle Edit Mode in the bags',
+	'/bagshui settings - open the settings window',
 	'/bagshui columns <n> - maximum item columns per row in the bags',
 }
 
@@ -44,6 +45,9 @@ local function Slash(msg)
 		if frame and ns:IsActive(frame) then
 			ns:SetEditMode(frame, not ns:State(frame).editMode)
 		end
+
+	elseif command == 'settings' or command == 'config' then
+		ns:ToggleSettings()
 
 	elseif command == 'columns' and tonumber(arg) then
 		ns.db.settings.windowMaxColumns = max(4, min(40, floor(tonumber(arg))))

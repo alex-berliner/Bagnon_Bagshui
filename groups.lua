@@ -26,7 +26,7 @@ ns.BACKDROP_CURVED = CURVED
 function ns:SetGroupColors(widget, mouseDown)
 	local frame = widget.frame
 	local state = self:State(frame)
-	local s = self.db.settings
+	local s = self:FrameSettings(frame.id)
 
 	local backdrop, backdropAlpha = self.COLOR.WHITE, 0.1
 	local border, borderAlpha = self.COLOR.GRAY, 0.5

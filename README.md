@@ -13,6 +13,7 @@ Built for WoW Forever (Interface 16001). Requires Bagnon.
 - Highlight Changes: dims everything except new or changed items
 - Edit mode: show all groups, move groups between rows, assign items to categories
 - Bagshui toolbar and menu, sort orders, Bagshui's art
+- Settings window (menu > Settings, or `/bagshui settings`) with Bags and Bank tabs: sizing, colors, view toggles, stock change timer, window scale and lock
 
 Not yet implemented: Catalog, the Categories/Sort Orders/Profiles editor windows, profession rules.
 

@@ -77,6 +77,9 @@ ns.DEFAULT_SETTINGS = {
 	toolbarButtonColor = { 0.9, 0.72, 0.15 },
 	hearthInFooter = true,
 	bank = true,  -- skin the bank window too
+	hideGroupLabelsOverride = false,
+	showBagBar = true,
+	showMoney = true,
 }
 
 function ns:InitDB()

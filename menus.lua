@@ -164,8 +164,7 @@ function ns:OpenMainMenu(frame, owner)
 		WithIcon(root:CreateCheckbox(L.EditMode, function() return state.editMode end, function()
 			ns:SetEditMode(frame, not state.editMode)
 		end), 'Edit')
-		local settings = WithIcon(root:CreateButton(L.Settings .. '…'), 'Settings')
-		ns:AddSettingsMenu(settings, frame)
+		WithIcon(root:CreateButton(L.Settings .. '…', function() ns:OpenSettings(frame.id) end), 'Settings')
 
 		Title(root, L.Actions, ns.GOLD)
 		WithIcon(root:CreateButton(L.Search, function() ns:OpenSearch(frame) end), 'Search')
@@ -190,40 +189,6 @@ function ns:OpenMainMenu(frame, owner)
 		WithIcon(root:CreateButton(L.Catalog, function() ns:ToggleCatalog() end), 'Catalog'):SetEnabled(false)
 	end)
 end
-
-function ns:AddSettingsMenu(root, frame)
-	local s = self.db.settings
-	local function Changed()
-		ns:Refresh(true)
-	end
-
-	local columnsKey = frame.id == 'bank' and 'windowMaxColumnsBank' or 'windowMaxColumns'
-	local columns = root:CreateButton('Maximum Columns')
-	for n = 8, 24 do
-		columns:CreateRadio(tostring(n), function() return s[columnsKey] == n end, function() s[columnsKey] = n; Changed() end)
-	end
-
-	local size = root:CreateButton('Item Size')
-	for _, n in ipairs({ 28, 30, 32, 35, 37, 40 }) do
-		size:CreateRadio(tostring(n), function() return s.itemSize == n end, function() s.itemSize = n; Changed() end)
-	end
-
-	local order = root:CreateButton('Default Sort Order')
-	for _, sortOrder in ipairs(self.SORT_ORDERS) do
-		order:CreateRadio(sortOrder.name, function() return s.defaultSortOrder == sortOrder.id end, function()
-			s.defaultSortOrder = sortOrder.id; Changed()
-		end)
-	end
-
-	root:CreateCheckbox('Stack Empty Slots', function() return s.stackEmptySlots end, function() s.stackEmptySlots = not s.stackEmptySlots; Changed() end)
-	root:CreateCheckbox('Show Group Labels', function() return s.showGroupLabels end, function() s.showGroupLabels = not s.showGroupLabels; Changed() end)
-	root:CreateCheckbox('Active Quest Badges', function() return s.itemActiveQuestBadges end, function() s.itemActiveQuestBadges = not s.itemActiveQuestBadges; Changed() end)
-	root:CreateCheckbox('Hearthstone in Footer', function() return s.hearthInFooter end, function() s.hearthInFooter = not s.hearthInFooter; Changed() end)
-	root:CreateCheckbox('Use Bagshui for the Bank', function() return s.bank end, function() s.bank = not s.bank; ns:ApplyEnabled() end)
-	root:CreateDivider()
-	root:CreateButton('Reset Structure', function() ns:ResetStructure(frame.id); Changed() end)
-end
-
 
 --[[ Group menu (Inventory:InitMenus "Group") ]]--
 

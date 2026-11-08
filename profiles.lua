@@ -119,3 +119,16 @@ function ns:EnsureStructures()
 		self:ValidateStructure(self:GetStructure(id))
 	end
 end
+
+
+--[[ Settings access ]]--
+-- Layout, skin and settings window read through FrameSettings(frameId) and write through SetSetting(),
+-- so per-window profiles can supply the values.
+
+function ns:FrameSettings(frameId)
+	return self.db.settings
+end
+
+function ns:SetSetting(key, value, frameId)
+	self.db.settings[key] = value
+end

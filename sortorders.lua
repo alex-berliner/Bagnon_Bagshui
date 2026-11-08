@@ -46,6 +46,14 @@ function ns:GetSortOrder(id)
 	return byId[id]
 end
 
+function ns:AllSortOrders()
+	local list = {}
+	for _, order in ipairs(self.SORT_ORDERS) do
+		tinsert(list, order)
+	end
+	return list
+end
+
 -- "Major Healing Potion" -> "potion healing major"
 local reversed = {}
 local function ReverseWords(name)
