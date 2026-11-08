@@ -85,19 +85,22 @@ function ns:GetChrome(frame)
 	bg:SetAllPoints(frame)
 	bg:SetFrameLevel(0)
 	bg:SetBackdrop(ns.BACKDROP_CURVED)
-	bg:EnableMouse(true)
-	bg:RegisterForDrag('LeftButton')
-	bg:SetScript('OnDragStart', function()
-		if frame:CanDrag() then frame:StartMoving() end
+	chrome.bg = bg
+
+	-- Drag the window by its empty space. bg sits below the Bagnon frame (level 0), and the frame
+	-- itself is mouse-enabled (BagnonFrameTemplate), so the frame is what receives these events.
+	-- Bagnon normally drags via its Title, which the skin hides.
+	frame:RegisterForDrag('LeftButton')
+	frame:HookScript('OnDragStart', function()
+		if ns:IsActive(frame) and frame:CanDrag() then frame:StartMoving() end
 	end)
-	bg:SetScript('OnDragStop', function()
+	frame:HookScript('OnDragStop', function()
 		frame:StopMovingOrSizing()
 		frame:SavePosition()
 	end)
-	bg:SetScript('OnMouseUp', function(_, mouse)
-		if mouse == 'RightButton' and ns.ClearEditCursor then ns:ClearEditCursor(frame) end
+	frame:HookScript('OnMouseUp', function(_, mouse)
+		if mouse == 'RightButton' and ns:IsActive(frame) and ns.ClearEditCursor then ns:ClearEditCursor(frame) end
 	end)
-	chrome.bg = bg
 
 	local header = CreateFrame('Frame', nil, chrome)
 	header:SetPoint('TOPLEFT', frame, 'TOPLEFT', WINDOW_PADDING, -WINDOW_PADDING - HEADER_ADJUST)
