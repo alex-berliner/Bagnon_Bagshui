@@ -307,6 +307,7 @@ function ns:OpenItemMenu(frame, owner, itemID, itemName, currentCategory, onlyGr
 				ns:Refresh(false)
 			end)
 			root:CreateButton(L.ResetStockState, function() ns:ResetStockState(frame, itemID) end)
+			root:CreateCheckbox(L.AddToWishlist, function() return ns:OnOwnWishlist(itemID) end, function() ns:ToggleWishlist(itemID) end)
 		end
 	end)
 end

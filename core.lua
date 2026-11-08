@@ -39,6 +39,7 @@ local L = {
 	RemoveAssignment = 'Remove Direct Assignment', UnnamedGroup = '(Unnamed Group)',
 	NewGroup = 'New Group', NewCategory = 'New Category',
 	Setting_itemUsableColors = 'Unusable Item Tinting', Setting_itemUsableBadges = 'Unusable Item Badges',
+	AddToWishlist = 'Add to Wishlist',
 }
 ns.L = L
 
@@ -98,6 +99,7 @@ function ns:InitDB()
 	db.customCategories = type(db.customCategories) == 'table' and db.customCategories or {}
 	db.assignments = type(db.assignments) == 'table' and db.assignments or {}  -- itemID -> categoryId
 	db.hiddenItems = type(db.hiddenItems) == 'table' and db.hiddenItems or {}  -- itemID -> true
+	db.wishlist = type(db.wishlist) == 'table' and db.wishlist or {}  -- itemID -> true (Wishlist() rule)
 	db.showKeyring = db.showKeyring and true or false
 	self.db = db
 

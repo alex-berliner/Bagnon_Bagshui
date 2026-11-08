@@ -12,7 +12,7 @@
 	- ProfessionCraft()/ProfessionReagent() use recipes recorded from the profession window (character.lua).
 	- PeriodicTable() only knows the sets bundled in periodictable.lua; other set names are rule errors.
 	- Outfit() also reads the game's Equipment Manager sets and matches by item ID (outfits.lua).
-	- Wishlist() is a stub (false).
+	- Wishlist() also reads this addon's own wishlist, so it works without AtlasLoot (wishlist.lua).
 --]]
 
 local ADDON, ns = ...
@@ -184,7 +184,6 @@ function F.NameExact(...)
 	return TestString(item.name, {...})
 end
 
-function F.Wishlist() return false end
 
 -- Bagshui BsCharacter:TestItem() against the crafts/reagents recorded from profession windows (character.lua)
 function F.ProfessionCraft(...)
@@ -218,6 +217,11 @@ end
 function F.Outfit(...)
 	if not item.id or item.id == 0 then return false end
 	return ns:ItemInOutfit(item.id, {...})
+end
+
+-- Our own wishlist or AtlasLoot's (wishlist.lua)
+function F.Wishlist()
+	return ns:IsWishlisted(item.id)
 end
 
 function F.Quality(...)
