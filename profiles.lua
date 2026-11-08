@@ -8,6 +8,8 @@
 local ADDON, ns = ...
 if ns.disabled then return end
 
+local L = ns.L
+
 local function G(name, categories, sortOrder)
 	return { name = name, categories = categories, sortOrder = sortOrder }
 end
@@ -16,43 +18,43 @@ function ns:DefaultLayout()
 	return {
 		-- Row 1
 		{
-			G('Explosives', { 'Explosives' }),
-			G('Bags', { 'Bags' }),
-			G('Mounts/Companions', { 'Mounts', 'Companions' }),
-			G('Junk', { 'QualGray' }),
-			G('Uncategorized', { 'Uncategorized' }),
-			G('Empty', { 'EmptySlot' }),
+			G(L.Explosives, { 'Explosives' }),
+			G(L.Bags, { 'Bags' }),
+			G(L.MountsSlashCompanions, { 'Mounts', 'Companions' }),
+			G(L.Junk, { 'QualGray' }),
+			G(L.Uncategorized, { 'Uncategorized' }),
+			G(L.Empty, { 'EmptySlot' }),
 		},
 		-- Row 2
 		{
-			G('Food', { 'Food' }, 'MinLevel'),
-			G('Drink', { 'Drink' }, 'MinLevel'),
-			G('Consumables', { 'Consumables' }),
-			G('Health', { 'PotionsHealth', 'Bandages' }, 'MinLevelNameRev'),
-			G('Mana', { 'PotionsMana' }, 'MinLevelNameRev'),
-			G('Potions/Runes', { 'Potions', 'Runes' }, 'MinLevelNameRev'),
-			G('Buffs', { 'Elixirs', 'FoodBuffs', 'Juju', 'Scrolls', 'WeaponBuffs' }, 'MinLevelNameRev'),
+			G(L.Food, { 'Food' }, 'MinLevel'),
+			G(L.Drink, { 'Drink' }, 'MinLevel'),
+			G(L.Consumables, { 'Consumables' }),
+			G(L.Health, { 'PotionsHealth', 'Bandages' }, 'MinLevelNameRev'),
+			G(L.Mana, { 'PotionsMana' }, 'MinLevelNameRev'),
+			G(L.PotionsSlashRunes, { 'Potions', 'Runes' }, 'MinLevelNameRev'),
+			G(L.Buffs, { 'Elixirs', 'FoodBuffs', 'Juju', 'Scrolls', 'WeaponBuffs' }, 'MinLevelNameRev'),
 		},
 		-- Row 4 (Bagshui numbering)
 		{
-			G('Recipes', { 'Recipes' }),
-			G('Profession Crafts', { 'ProfessionCrafts' }),
-			G('Profession Reagents', { 'ProfessionBags', 'ProfessionReagents' }),
-			G('Trade Goods', { 'AllProfessionBags', 'TradeGoods' }),
+			G(L.Recipes, { 'Recipes' }),
+			G(L.ProfessionCrafts, { 'ProfessionCrafts' }),
+			G(L.ProfessionReagents, { 'ProfessionBags', 'ProfessionReagents' }),
+			G(L.TradeGoods, { 'AllProfessionBags', 'TradeGoods' }),
 		},
 		-- Row 6
 		{
-			G('My Gear', { 'SoulboundGear', 'EquippedGear' }),
-			G('Bind on Equip', { 'BOE' }),
-			G('Gear', { 'Armor', 'Weapons' }),
+			G(L.MyGear, { 'SoulboundGear', 'EquippedGear' }),
+			G(L.BindOnEquip, { 'BOE' }),
+			G(L.Gear, { 'Armor', 'Weapons' }),
 		},
 		-- Row 7
 		{
-			G('Quest Items', { 'Quest', 'ActiveQuest' }),
-			G('Keys', { 'KeyAndKeyLike' }),
-			G('Class Reagents', { 'ClassReagents' }),
-			G('Class Items', { 'ClassItems', 'ClassBooks' }),
-			G('Misc', { 'Teleports', 'TradeTools' }),
+			G(L.QuestItems, { 'Quest', 'ActiveQuest' }),
+			G(L.Keys, { 'KeyAndKeyLike' }),
+			G(L.ClassReagents, { 'ClassReagents' }),
+			G(L.ClassItems, { 'ClassItems', 'ClassBooks' }),
+			G(L.Misc, { 'Teleports', 'TradeTools' }),
 		},
 	}
 end
@@ -109,7 +111,7 @@ function ns:ValidateStructure(structure)
 	end
 	for _, id in ipairs({ 'Uncategorized', 'EmptySlot' }) do
 		if not assigned[id] then
-			tinsert(layout[1], G(id == 'EmptySlot' and 'Empty' or 'Uncategorized', { id }))
+			tinsert(layout[1], G(id == 'EmptySlot' and L.Empty or L.Uncategorized, { id }))
 		end
 	end
 end

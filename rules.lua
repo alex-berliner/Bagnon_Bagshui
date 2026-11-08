@@ -13,6 +13,8 @@
 	- PeriodicTable() only knows the sets bundled in periodictable.lua; other set names are rule errors.
 	- Outfit() also reads the game's Equipment Manager sets and matches by item ID (outfits.lua).
 	- Wishlist() also reads this addon's own wishlist, so it works without AtlasLoot (wishlist.lua).
+	- Extra function ItemSpell(name or spell ID, ...): the item's use spell, compared by the name the client
+	  gives it, so built-in categories can find food and drink on any locale.
 --]]
 
 local ADDON, ns = ...
@@ -40,8 +42,10 @@ local SUBTYPE_CLASS = {
 	['book'] = {9, 0}, ['junk'] = {15, 0},
 	['soul bag'] = {1, 1}, ['herb bag'] = {1, 2}, ['enchanting bag'] = {1, 3}, ['engineering bag'] = {1, 4},
 	['ammo pouch'] = {11, 3},
+	['companion pets'] = {15, 2}, ['companion'] = {15, 2}, ['mount'] = {15, 5},
 }
 
+local L = ns.L
 local item  -- item being tested
 local errors = {}
 ns.ruleErrors = errors
@@ -168,6 +172,24 @@ function F.Equipped()
 	return item.id and ns.char and ns.char.equipped[item.id] and true or false
 end
 
+-- Item use spell by name (as the client names it) or spell ID; not in Bagshui
+function F.ItemSpell(...)
+	if select('#', ...) == 0 then
+		error(L.Error_ItemSpellNoArguments, 0)
+	end
+	if not item.id or item.id == 0 or not (C_Item and C_Item.GetItemSpell) then
+		return false
+	end
+	if item.spellName == nil then
+		local name, spellID = C_Item.GetItemSpell(item.id)
+		item.spellName, item.spellID = name or false, spellID
+	end
+	if not item.spellName then
+		return false
+	end
+	return TestNumber(item.spellID, {...}) or TestString(item.spellName, {...})
+end
+
 function F.Id(...)
 	return TestNumber(item.id, {...})
 end
@@ -197,7 +219,7 @@ end
 -- PeriodicTable:ItemInSet() over the sets bundled in periodictable.lua
 function F.PeriodicTable(...)
 	if select('#', ...) == 0 then
-		error('PeriodicTable() needs at least one set name', 0)
+		error(L.Error_PeriodicTableNoArguments, 0)
 	end
 	if not item.id or item.id == 0 then
 		return false
@@ -205,7 +227,7 @@ function F.PeriodicTable(...)
 	for _, set in ipairs({...}) do
 		local found = ns:ItemInPeriodicTableSet(item.id, set)
 		if found == nil then
-			error(format('PeriodicTable set "%s" is not included in Bagnon_Bagshui', tostring(set)), 0)
+			error(format(L.Error_PeriodicTableUnknownSet, tostring(set)), 0)
 		elseif found then
 			return true
 		end
@@ -305,7 +327,7 @@ local ALIASES = {
 	pr = 'ProfessionReagent', TradeskillReagent = 'ProfessionReagent', tsr = 'ProfessionReagent', q = 'Quality',
 	Rarity = 'Quality', Class = 'RequiresClass', AllowedClass = 'RequiresClass', rq = 'RequiresClass',
 	sb = 'Soulbound', st = 'Stacks', sty = 'Subtype', stype = 'Subtype', tt = 'Tooltip', ty = 'Type',
-	u = 'Usable', Useable = 'Usable', Trash = 'Junk', Wish = 'Wishlist',
+	u = 'Usable', Useable = 'Usable', Trash = 'Junk', Wish = 'Wishlist', spell = 'ItemSpell', UseSpell = 'ItemSpell',
 }
 
 
@@ -328,11 +350,11 @@ local env = setmetatable({}, {
 		if lower == 'character' or lower == 'c' then return character end
 		local value = lower and (lookup[lower] or constants[lower])
 		if value == nil then
-			error(format('unknown rule function or variable "%s"', tostring(key)), 2)
+			error(format(L.Error_UnknownRuleFunction, tostring(key)), 2)
 		end
 		return value
 	end,
-	__newindex = function() error('rules cannot assign variables', 2) end,
+	__newindex = function() error(L.Error_RuleAssignment, 2) end,
 })
 
 local compiled = {}
@@ -377,6 +399,6 @@ end
 function Rules:ReportError(categoryId, err)
 	if not errors[categoryId] then
 		errors[categoryId] = tostring(err)
-		ns:Print(format('rule error in category "%s": %s', tostring(categoryId), tostring(err)))
+		ns:Print(format(L.Error_RuleInCategory, tostring(categoryId), tostring(err)))
 	end
 end

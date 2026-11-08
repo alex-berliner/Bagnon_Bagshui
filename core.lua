@@ -38,9 +38,6 @@ local L = {
 	HideItem = 'Hide Item', AssignToCategory = 'Assign to Category', ResetStockState = 'Reset Stock State',
 	RemoveAssignment = 'Remove Direct Assignment', UnnamedGroup = '(Unnamed Group)',
 	NewGroup = 'New Group', NewCategory = 'New Category',
-	Setting_itemUsableColors = 'Unusable Item Tinting', Setting_itemUsableBadges = 'Unusable Item Badges',
-	AddToWishlist = 'Add to Wishlist',
-	Setting_itemQualityBadges = 'Item Quality Badges', Setting_colorblindMode = 'Colorblind Mode',
 }
 ns.L = L
 

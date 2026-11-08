@@ -13,6 +13,7 @@
 ## X-License: MIT (Bagshui-derived data and art)
 
 core.lua
+locale\enUS.lua
 items.lua
 character.lua
 usable.lua

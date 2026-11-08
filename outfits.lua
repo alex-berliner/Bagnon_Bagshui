@@ -110,7 +110,7 @@ local function Build()
 		local ok, err = pcall(read)  -- third-party data layouts change; never break categorization over it
 		if not ok and not ns.outfitErrorShown then
 			ns.outfitErrorShown = true
-			ns:Print('could not read outfits:', tostring(err))
+			ns:Print(ns.L.Error_Outfits, tostring(err))
 		end
 	end
 	return index

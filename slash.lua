@@ -6,13 +6,7 @@
 local ADDON, ns = ...
 if ns.disabled then return end
 
-local HELP = {
-	'/bagshui - turn the Bagshui look on or off',
-	'/bagshui reset - reset the bag and bank structure (groups and rows)',
-	'/bagshui resetall - also forget item assignments, hidden items and custom categories',
-	'/bagshui edit - toggle Edit Mode in the bags',
-	'/bagshui columns <n> - maximum item columns per row in the bags',
-}
+local L = ns.L
 
 local function Slash(msg)
 	if not ns.db then return end
@@ -20,7 +14,7 @@ local function Slash(msg)
 
 	if command == '' then
 		ns.db.enabled = not ns.db.enabled
-		ns:Print(ns.db.enabled and 'on' or 'off (Bagnon layout restored)')
+		ns:Print(ns.db.enabled and L.Slash_On or L.Slash_Off)
 		ns:ApplyEnabled()
 
 	elseif command == 'reset' or command == 'resetall' then
@@ -33,7 +27,7 @@ local function Slash(msg)
 			wipe(ns.db.customCategories)
 		end
 		ns:EnsureStructures()
-		ns:Print(command == 'resetall' and 'structure, assignments and custom categories reset.' or 'structure reset.')
+		ns:Print(command == 'resetall' and L.Slash_AllReset or L.Slash_StructureReset)
 		ns:Refresh(true)
 
 	elseif command == 'edit' then
@@ -47,11 +41,11 @@ local function Slash(msg)
 
 	elseif command == 'columns' and tonumber(arg) then
 		ns.db.settings.windowMaxColumns = max(4, min(40, floor(tonumber(arg))))
-		ns:Print('maximum columns:', ns.db.settings.windowMaxColumns)
+		ns:Print(L.Slash_MaxColumns, ns.db.settings.windowMaxColumns)
 		ns:Refresh(false)
 
 	else
-		for _, line in ipairs(HELP) do
+		for _, line in ipairs(L.Slash_Help) do
 			ns:Print(line)
 		end
 	end

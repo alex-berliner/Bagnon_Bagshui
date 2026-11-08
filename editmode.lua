@@ -57,7 +57,7 @@ function ns:PickUpGroup(frame, group)
 	local state = self:State(frame)
 	state.cursor = { type = 'group', group = group }
 	PlaySound(SOUNDKIT.IG_ABILITY_ICON_DROP or 838)
-	CursorTooltip(L.Group .. ': ' .. ((group.name ~= '' and group.name) or L.UnnamedGroup), 'Select a new location.')
+	CursorTooltip(L.Group .. ': ' .. ((group.name ~= '' and group.name) or L.UnnamedGroup), L.SelectNewLocation)
 	for _, widget in ipairs(state.groupWidgets or {}) do
 		self:SetGroupColors(widget)
 	end
@@ -68,7 +68,7 @@ function ns:PickUpItem(frame, item)
 	local state = self:State(frame)
 	state.cursor = { type = 'item', item = item }
 	PlaySound(SOUNDKIT.IG_ABILITY_ICON_DROP or 838)
-	CursorTooltip(L.Item .. ': ' .. (item.name or ''), 'Select a new location.')
+	CursorTooltip(L.Item .. ': ' .. (item.name or ''), L.SelectNewLocation)
 end
 
 
@@ -269,11 +269,11 @@ function ns:GroupTooltip(widget)
 			GameTooltip:AddLine(GRAY_FONT_COLOR_CODE .. '• |r' .. HIGHLIGHT_FONT_COLOR_CODE .. self:CategoryName(id) .. '|r')
 		end
 	else
-		GameTooltip:AddLine(GRAY_FONT_COLOR_CODE .. 'None assigned|r')
+		GameTooltip:AddLine(GRAY_FONT_COLOR_CODE .. L.NoneAssigned .. '|r')
 	end
 	GameTooltip:AddLine(' ')
-	GameTooltip:AddLine('|A:NPE_LeftClick:14:14|a Move Group', 0.6, 0.6, 0.6)
-	GameTooltip:AddLine('|A:NPE_RightClick:14:14|a Group Menu', 0.6, 0.6, 0.6)
+	GameTooltip:AddLine('|A:NPE_LeftClick:14:14|a ' .. L.MoveGroup, 0.6, 0.6, 0.6)
+	GameTooltip:AddLine('|A:NPE_RightClick:14:14|a ' .. L.GroupMenu, 0.6, 0.6, 0.6)
 	GameTooltip:Show()
 end
 
@@ -302,8 +302,8 @@ local function Catcher()
 			end
 			GameTooltip:AddLine(' ')
 			GameTooltip:AddLine(L.Category .. ': ' .. LIGHTYELLOW_FONT_COLOR_CODE .. ns:CategoryName(item.categoryId) .. '|r')
-			GameTooltip:AddLine('|A:NPE_LeftClick:14:14|a Move Item', 0.6, 0.6, 0.6)
-			GameTooltip:AddLine('|A:NPE_RightClick:14:14|a Item Menu', 0.6, 0.6, 0.6)
+			GameTooltip:AddLine('|A:NPE_LeftClick:14:14|a ' .. L.MoveItem, 0.6, 0.6, 0.6)
+			GameTooltip:AddLine('|A:NPE_RightClick:14:14|a ' .. L.ItemMenu, 0.6, 0.6, 0.6)
 			GameTooltip:Show()
 		end
 	end)

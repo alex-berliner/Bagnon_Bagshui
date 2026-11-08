@@ -6,8 +6,12 @@
 	every category that is assigned to a group in the window's structure, lowest sequence first;
 	the first match wins and anything left over goes to Uncategorized.
 
+	Names and the text that rules match come from the locale table (locale/enUS.lua).
+
 	Differences from Bagshui:
 	- Direct item assignments (edit mode) win over every rule instead of joining the category's list.
+	- Food/Drink also match the item's use spell by its client-localized name (ItemSpell()), Mounts and
+	  Companions also match by item subclass, so these work without translated tooltip text.
 --]]
 
 local ADDON, ns = ...
@@ -17,67 +21,86 @@ local DEFAULT_SEQUENCE = 30          -- BS_DEFAULT_CATEGORY_SEQUENCE (custom cat
 local DEFAULT_BUILTIN_SEQUENCE = 90  -- BS_DEFAULT_BUILTIN_CATEGORY_SEQUENCE
 ns.DEFAULT_SEQUENCE = DEFAULT_SEQUENCE
 
-local FOOD = 'Must remain seated while eating'
-local DRINK = 'Must remain seated while drinking'
+local L = ns.L
+
+-- Rule text with localized identifiers: R('Tooltip(%s)', L.X) quotes each argument (Bagshui builds rules from L the same way)
+local function R(template, ...)
+	local args = { ... }
+	for i = 1, select('#', ...) do
+		args[i] = format('%q', tostring(args[i]))
+	end
+	return format(template, unpack(args))
+end
+
+-- Bagshui nameSort paths ("Consumables - Buffs - Food Buffs")
+local function Path(...)
+	return table.concat({ ... }, ' - ')
+end
+
+-- Food and drink: Bagshui's tooltip text, or the item's use spell, whose name the client localizes
+local FOOD = R('(Tooltip(%s) or ItemSpell(%s))', L.TooltipIdentifier_Food, L.SpellIdentifier_Food)
+local DRINK = R('(Tooltip(%s) or ItemSpell(%s))', L.TooltipIdentifier_Drink, L.SpellIdentifier_Drink)
 
 ns.BUILTIN_CATEGORIES = {
-	{ id = 'Uncategorized', name = 'Uncategorized', sequence = 102, rule = '*' },
-	{ id = 'QualGray', name = 'Gray Items', nameSort = '_Gray Items', sequence = 99, rule = 'Quality(0)' },
-	{ id = 'EmptySlot', name = 'Empty Slots', sequence = 100, rule = 'EmptySlot()' },
+	{ id = 'Uncategorized', name = L.Uncategorized, sequence = 102, rule = '*' },
+	{ id = 'QualGray', name = L.GrayItems, nameSort = '_' .. L.GrayItems, sequence = 99, rule = 'Quality(0)' },
+	{ id = 'EmptySlot', name = L.EmptySlots, sequence = 100, rule = 'EmptySlot()' },
 
-	{ id = 'FoodBuffs', name = 'Food Buffs', nameSort = 'Consumables - Buffs - Food Buffs', sequence = 67,
-	  rule = 'Tooltip("' .. FOOD .. '") and Tooltip("well fed", "also increases your")' },
-	{ id = 'Food', name = 'Food', nameSort = 'Consumables - Food/Drink - Food', sequence = 68, rule = 'Tooltip("' .. FOOD .. '")' },
-	{ id = 'Drink', name = 'Drink', nameSort = 'Consumables - Food/Drink - Drink', sequence = 69, rule = 'Tooltip("' .. DRINK .. '")' },
-	{ id = 'Consumables', name = 'Consumables', sequence = 90, generic = true, rule = 'Type("Consumable")' },
+	{ id = 'FoodBuffs', name = L.FoodBuffs, nameSort = Path(L.Consumables, L.Buffs, L.FoodBuffs), sequence = 67,
+	  rule = FOOD .. ' and ' .. R('Tooltip(%s, %s)', L.TooltipIdentifier_Buff_WellFed, L.TooltipIdentifier_Buff_AlsoIncreases) },
+	{ id = 'Food', name = L.Food, nameSort = Path(L.Consumables, L.FoodSlashDrink, L.Food), sequence = 68, rule = FOOD },
+	{ id = 'Drink', name = L.Drink, nameSort = Path(L.Consumables, L.FoodSlashDrink, L.Drink), sequence = 69, rule = DRINK },
+	{ id = 'Consumables', name = L.Consumables, sequence = 90, generic = true, rule = 'Type("Consumable")' },
 
-	{ id = 'Elixirs', name = 'Elixirs', nameSort = 'Consumables - Buffs - Elixirs', sequence = 68, rule = 'Name("Elixir")',
+	{ id = 'Elixirs', name = L.Elixirs, nameSort = Path(L.Consumables, L.Buffs, L.Elixirs), sequence = 68, rule = R('Name(%s)', L.NameIdentifier_Elixir),
 	  list = { 20079, 20080, 20081, 8410, 8411, 8412, 8423, 8424, 13510, 13511, 13512, 13513, 13506, 9088, 3388, 3826, 20004, 20007 } },
-	{ id = 'PotionsHealth', name = 'Health Potions', nameSort = 'Consumables - Potions - Health', sequence = 69,
-	  rule = 'Tooltip("/restores [%d.,]+ to [%d.,]+ health/")' },
-	{ id = 'PotionsMana', name = 'Mana Potions', nameSort = 'Consumables - Potions - Mana', sequence = 69,
-	  rule = 'Tooltip("/restores [%d.,]+ to [%d.,]+ mana/")' },
-	{ id = 'Potions', name = 'Potions', nameSort = 'Consumables - Potions', rule = 'Name("Potion")' },
-	{ id = 'Scrolls', name = 'Scrolls', nameSort = 'Consumables - Buffs - Juju', sequence = 69, rule = 'Name("/^scroll of/")' },
+	{ id = 'PotionsHealth', name = L.HealthPotions, nameSort = Path(L.Consumables, L.Potions, L.Health), sequence = 69,
+	  rule = R('Tooltip(%s)', L.TooltipIdentifier_PotionHealth) },
+	{ id = 'PotionsMana', name = L.ManaPotions, nameSort = Path(L.Consumables, L.Potions, L.Mana), sequence = 69,
+	  rule = R('Tooltip(%s)', L.TooltipIdentifier_PotionMana) },
+	{ id = 'Potions', name = L.Potions, nameSort = Path(L.Consumables, L.Potions), rule = R('Name(%s)', L.NameIdentifier_Potion) },
+	{ id = 'Scrolls', name = L.Scrolls, nameSort = Path(L.Consumables, L.Buffs, L.Juju), sequence = 69, rule = R('Name(%s)', L.NameIdentifier_Scroll) },
 
-	{ id = 'Runes', name = 'Runes', nameSort = 'Consumables - Potions - Runes', sequence = 68,
+	{ id = 'Runes', name = L.Runes, nameSort = Path(L.Consumables, L.Potions, L.Runes), sequence = 68,
 	  list = { 5514, 5513, 8007, 8008,  -- mana gems
 	           5512, 19004, 19005, 5511, 19006, 19007, 5509, 19008, 19009, 5510, 19010, 19011, 9421, 19012, 19013,  -- healthstones
 	           11562, 20520, 12662, 22682, 15723, 11951, 11952 } },
 
-	{ id = 'Juju', name = 'Juju', nameSort = 'Consumables - Buffs - Juju', sequence = 68, rule = 'Type("Quest") and Name("Juju")', list = { 12820 } },
-	{ id = 'WeaponBuffs', name = 'Weapon Buffs', nameSort = 'Consumables - Buffs - Weapon Buffs',
-	  rule = 'Name("Frost Oil", "Mana Oil", "Shadow Oil", "Sharpening Stone", "Weightstone", "Wizard Oil")' },
+	{ id = 'Juju', name = L.Juju, nameSort = Path(L.Consumables, L.Buffs, L.Juju), sequence = 68, rule = R('Type("Quest") and Name(%s)', L.NameIdentifier_Juju), list = { 12820 } },
+	{ id = 'WeaponBuffs', name = L.WeaponBuffs, nameSort = Path(L.Consumables, L.Buffs, L.WeaponBuffs),
+	  rule = R('Name(%s, %s, %s, %s, %s, %s)', L.NameIdentifier_FrostOil, L.NameIdentifier_ManaOil, L.NameIdentifier_ShadowOil,
+	           L.NameIdentifier_SharpeningStone, L.NameIdentifier_Weightstone, L.NameIdentifier_WizardOil) },
 
-	{ id = 'SoulboundGear', name = 'Soulbound Gear', nameSort = 'Gear - My Gear - Soulbound Gear', sequence = 88, rule = 'Soulbound() and Type("Armor", "Weapon")' },
-	{ id = 'EquippedGear', name = 'Equipped Gear', nameSort = 'Gear - My Gear - Equipped Gear', sequence = 87, rule = 'Equipped()' },
-	{ id = 'BOE', name = 'Bind on Equip', nameSort = 'Gear - Bind on Equip', sequence = 89, rule = 'BindsOnEquip()' },
-	{ id = 'Armor', name = 'Armor', nameSort = 'Gear - Other - Armor', sequence = 90, generic = true, rule = 'Type("Armor")' },
-	{ id = 'Weapons', name = 'Weapons', nameSort = 'Gear - Other - Weapons', sequence = 90, generic = true, rule = 'Type("Weapon")' },
+	{ id = 'SoulboundGear', name = L.SoulboundGear, nameSort = Path(L.Gear, L.MyGear, L.SoulboundGear), sequence = 88, rule = 'Soulbound() and Type("Armor", "Weapon")' },
+	{ id = 'EquippedGear', name = L.EquippedGear, nameSort = Path(L.Gear, L.MyGear, L.EquippedGear), sequence = 87, rule = 'Equipped()' },
+	{ id = 'BOE', name = L.BindOnEquip, nameSort = Path(L.Gear, L.BindOnEquip), sequence = 89, rule = 'BindsOnEquip()' },
+	{ id = 'Armor', name = L.Armor, nameSort = Path(L.Gear, L.Other, L.Armor), sequence = 90, generic = true, rule = 'Type("Armor")' },
+	{ id = 'Weapons', name = L.Weapons, nameSort = Path(L.Gear, L.Other, L.Weapons), sequence = 90, generic = true, rule = 'Type("Weapon")' },
 
-	{ id = 'Recipes', name = 'Recipes', sequence = 66, rule = 'Type("Recipe")' },
-	{ id = 'ProfessionReagents', name = 'Profession Reagents (Learned Recipes)', nameSort = 'Profession Reagents', sequence = 68, rule = 'ProfessionReagent()' },
-	{ id = 'ProfessionBags', name = 'Profession Bags (Trained)', sequence = 68, rule = 'BagType(ProfessionBag)' },
-	{ id = 'ProfessionCrafts', name = 'Profession Crafts (Learned Recipes)', nameSort = 'Profession Crafts', sequence = 66, rule = 'ProfessionCraft()' },
-	{ id = 'AllProfessionBags', name = 'Profession Bags (All)', sequence = 90, rule = 'BagType(AllProfessionBags)' },
-	{ id = 'TradeTools', name = 'Trade Tools', sequence = 67, list = { 7005, 5956, 6219, 2901, 6218, 6339, 11130, 11145, 16207, 9149, 4471 } },
+	{ id = 'Recipes', name = L.Recipes, sequence = 66, rule = 'Type("Recipe")' },
+	{ id = 'ProfessionReagents', name = L.Category_ProfessionReagents, nameSort = L.ProfessionReagents, sequence = 68, rule = 'ProfessionReagent()' },
+	{ id = 'ProfessionBags', name = L.Category_ProfessionBags, sequence = 68, rule = 'BagType(ProfessionBag)' },
+	{ id = 'ProfessionCrafts', name = L.Category_ProfessionCrafts, nameSort = L.ProfessionCrafts, sequence = 66, rule = 'ProfessionCraft()' },
+	{ id = 'AllProfessionBags', name = L.Category_ProfessionBagsAll, sequence = 90, rule = 'BagType(AllProfessionBags)' },
+	{ id = 'TradeTools', name = L.TradeTools, sequence = 67, list = { 7005, 5956, 6219, 2901, 6218, 6339, 11130, 11145, 16207, 9149, 4471 } },
 
-	{ id = 'Quest', name = 'Quest Items', sequence = 75, rule = 'Type("Quest") or Tooltip("Quest Item")' },
-	{ id = 'ActiveQuest', name = 'Active Quest Items', nameSort = 'Quest Items', sequence = 61, rule = 'ActiveQuest()' },
-	{ id = 'Teleports', name = 'Teleports', sequence = 87, list = { 6948, 18986, 18984, 51313, 61000 } },
-	{ id = 'Disguises', name = 'Disguises', sequence = 64, rule = 'Name("Hallowed Wand")',
+	{ id = 'Quest', name = L.QuestItems, sequence = 75, rule = R('Type("Quest") or Tooltip(%s)', L.TooltipIdentifier_QuestItem) },
+	{ id = 'ActiveQuest', name = L.ActiveQuestItems, nameSort = L.QuestItems, sequence = 61, rule = 'ActiveQuest()' },
+	{ id = 'Teleports', name = L.Teleports, sequence = 87, list = { 6948, 18986, 18984, 51313, 61000 } },
+	{ id = 'Disguises', name = L.Disguises, sequence = 64, rule = R('Name(%s)', L.NameIdentifier_HallowedWand),
 	  list = { 20557, 21212, 18258, 8529, 21213, 6657, 17712, 50744 } },
-	{ id = 'Bandages', name = 'First Aid',
-	  rule = '(Type("Consumable") and Name("Bandage", "Anti-Venom")) or Subtype("Bandage") or PeriodicTable("Consumable.Bandage", "Misc.Antivenom")' },
-	{ id = 'TradeGoods', name = 'Trade Goods', sequence = 90, generic = true, rule = 'Type("Trade Goods") or BagType(AllProfessionBags)' },
-	{ id = 'Explosives', name = 'Explosives', sequence = 89, rule = 'Subtype("Explosives")' },
-	{ id = 'Bags', name = 'Bags', sequence = 88, rule = 'Type("Container", "Quiver")' },
-	{ id = 'KeyAndKeyLike', name = 'Keys', rule = 'Type("Key")',
+	{ id = 'Bandages', name = L.FirstAid,
+	  rule = R('(Type("Consumable") and Name(%s, %s)) or Subtype("Bandage") or PeriodicTable("Consumable.Bandage", "Misc.Antivenom")',
+	           L.NameIdentifier_Bandage, L.NameIdentifier_AntiVenom) },
+	{ id = 'TradeGoods', name = L.TradeGoods, sequence = 90, generic = true, rule = 'Type("Trade Goods") or BagType(AllProfessionBags)' },
+	{ id = 'Explosives', name = L.Explosives, sequence = 89, rule = 'Subtype("Explosives")' },
+	{ id = 'Bags', name = L.Bags, sequence = 88, rule = 'Type("Container", "Quiver")' },
+	{ id = 'KeyAndKeyLike', name = L.Keys, rule = 'Type("Key")',
 	  list = { 18266, 18268, 12344, 9240, 17191, 16309, 17333, 22754, 15138, 21986, 22014 } },
-	{ id = 'Mounts', name = 'Mounts', rule = 'Tooltip("Use: Summons and dismisses a rideable", "Use: Emits a high frequency sound")' },
-	{ id = 'Companions', name = 'Companions', rule = 'Tooltip("Right Click to summon and dismiss your")' },
+	{ id = 'Mounts', name = L.Mounts, rule = R('Tooltip(%s, %s) or Subtype("Mount")', L.TooltipIdentifier_Mount, L.TooltipIdentifier_MountAQ40) },
+	{ id = 'Companions', name = L.Companions, rule = R('Tooltip(%s) or Subtype("Companion Pets")', L.TooltipIdentifier_Companion) },
 
-	{ id = 'ClassReagents', name = 'Class Reagents', sequence = 68, classes = {
+	{ id = 'ClassReagents', name = L.ClassReagents, sequence = 68, classes = {
 		DRUID = { list = { 17036, 17037, 17038, 17034, 17035, 17021, 17026 } },
 		HUNTER = { list = { 21223, 16204 } },
 		MAGE = { list = { 17020, 17032, 17031, 17056, 5517, 8147, 5518, 8148 } },
@@ -87,15 +110,16 @@ ns.BUILTIN_CATEGORIES = {
 		SHAMAN = { list = { 17030, 17058, 17057 } },
 		WARLOCK = { list = { 16583, 5565 } },
 	} },
-	{ id = 'ClassItems', name = 'Class Items', sequence = 69, classes = {
+	{ id = 'ClassItems', name = L.ClassItems, sequence = 69, classes = {
 		HUNTER = { rule = 'Type("Projectile") or BagType("Ammo Pouch", "Quiver")' },
-		ROGUE = { list = { 5060 }, rule = 'RequiresClass("Rogue") and Name("Poison") and Type("Consumable")' },
+		ROGUE = { list = { 5060 }, rule = R('RequiresClass(character.localizedClass) and Name(%s) and Type("Consumable")', L.NameIdentifier_Poison) },
 		SHAMAN = { list = { 5178, 5175, 5176, 5177 } },
 		WARLOCK = { list = { 6265 },
-		            rule = 'ContainerType("Soul Bag") or (Name("Soulstone") and Type("Consumable")) or (Name("Firestone", "Spellstone") and EquipLocation("INVTYPE_HOLDABLE"))' },
+		            rule = R('ContainerType("Soul Bag") or (Name(%s) and Type("Consumable")) or (Name(%s, %s) and EquipLocation("INVTYPE_HOLDABLE"))',
+		                     L.NameIdentifier_Soulstone, L.NameIdentifier_Firestone, L.NameIdentifier_Spellstone) },
 	} },
-	{ id = 'ClassBooks', name = 'Class Books', sequence = 65, rule = 'Type("Recipe") and Subtype("Book") and RequiresClass(character.localizedClass)' },
-	{ id = 'TWGlyphs', name = 'Turtle WoW Glyphs', sequence = 69, rule = 'Type("Key") and Name("Glyph")' },
+	{ id = 'ClassBooks', name = L.ClassBooks, sequence = 65, rule = 'Type("Recipe") and Subtype("Book") and RequiresClass(character.localizedClass)' },
+	{ id = 'TWGlyphs', name = L.TurtleWoWGlyphs, sequence = 69, rule = R('Type("Key") and Name(%s)', L.NameIdentifier_TurtleWoWGlyph) },
 }
 
 local builtin = {}

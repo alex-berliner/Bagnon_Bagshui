@@ -7,6 +7,8 @@
 local ADDON, ns = ...
 if ns.disabled then return end
 
+local L = ns.L
+
 local function Standard(minLevel, reverseNames, slotsDesc)
 	local fields = {
 		{ field = 'emptySlot', direction = 'desc' },
@@ -27,11 +29,11 @@ local function Standard(minLevel, reverseNames, slotsDesc)
 end
 
 ns.SORT_ORDERS = {
-	{ id = 'Default', name = 'Standard', fields = Standard(false, false, false) },
-	{ id = 'NameRev', name = 'Standard - Reversed Item Names', fields = Standard(false, true, false) },
-	{ id = 'MinLevel', name = 'Standard with Minimum Level', fields = Standard(true, false, true) },
-	{ id = 'MinLevelNameRev', name = 'Standard with Minimum Level - Reversed Item Names', fields = Standard(true, true, true) },
-	{ id = 'Manual', name = 'Manual (Bag/Slot# Only)', fields = {
+	{ id = 'Default', name = L.SortOrder_Default, fields = Standard(false, false, false) },
+	{ id = 'NameRev', name = L.SortOrder_Default_NameRev, fields = Standard(false, true, false) },
+	{ id = 'MinLevel', name = L.SortOrder_Default_MinLevel, fields = Standard(true, false, true) },
+	{ id = 'MinLevelNameRev', name = L.SortOrder_Default_MinLevelNameRev, fields = Standard(true, true, true) },
+	{ id = 'Manual', name = L.SortOrder_Manual, fields = {
 		{ field = 'bagNum', direction = 'desc' },
 		{ field = 'slotNum', direction = 'desc' },
 	} },
