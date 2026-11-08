@@ -282,7 +282,8 @@ function ns:ActiveProfileId(frameId, ptype)
 end
 
 function ns:ActiveProfile(frameId, ptype)
-	return self.db.profiles[self:ActiveProfileId(frameId, ptype)]
+	local id = self:ActiveProfileId(frameId, ptype)  -- may create db.profiles
+	return self.db.profiles[id]
 end
 
 --- Pick a profile for a window. `ptype` nil sets both Structure and Design.
@@ -458,12 +459,14 @@ function ns:EnsureStructures()
 	self:RecordProfileUse()
 end
 
-local login = CreateFrame('Frame')
-login:RegisterEvent('PLAYER_LOGIN')
-login:SetScript('OnEvent', function()
-	ns.loginDone = true
-	if ns.db then ns:EnsureStructures() end
-end)
+if CreateFrame then  -- absent only in the offline rules test harness
+	local login = CreateFrame('Frame')
+	login:RegisterEvent('PLAYER_LOGIN')
+	login:SetScript('OnEvent', function()
+		ns.loginDone = true
+		if ns.db then ns:EnsureStructures() end
+	end)
+end
 
 
 --- Every structure that can reference categories and sort orders: { { label, structure } }

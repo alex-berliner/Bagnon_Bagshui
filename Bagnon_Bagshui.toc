@@ -30,4 +30,5 @@ catmanager.lua
 sortmanager.lua
 share.lua
 profilesui.lua
+catalog.lua
 slash.lua

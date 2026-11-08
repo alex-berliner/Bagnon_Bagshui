@@ -12,6 +12,7 @@ local HELP = {
 	'/bagshui resetall - also forget item assignments, hidden items and custom categories',
 	'/bagshui edit - toggle Edit Mode in the bags',
 	'/bagshui settings - open the settings window',
+	'/bagshui catalog [search] - account-wide inventory',
 	'/bagshui columns <n> - maximum item columns per row in the bags',
 }
 
@@ -48,6 +49,10 @@ local function Slash(msg)
 
 	elseif command == 'settings' or command == 'config' then
 		ns:ToggleSettings()
+
+	elseif command == 'catalog' then
+		local search = strtrim(((msg or ''):gsub('^%s*%S+', '', 1)))
+		if search ~= '' then ns:OpenCatalog(search) else ns:ToggleCatalog() end
 
 	elseif command == 'columns' and tonumber(arg) then
 		ns.db.settings.windowMaxColumns = max(4, min(40, floor(tonumber(arg))))

@@ -31,11 +31,6 @@ local function Title(root, text, color)
 	return root:CreateTitle(color and (color .. text .. '|r') or text)
 end
 
-local function NotPorted(what)
-	ns:Print(format('%s is not available in this port.', what))
-end
-
-
 --[[ Toolbar actions ]]--
 
 function ns:OpenSearch(frame)
@@ -80,10 +75,6 @@ function ns:ToggleKeyring(frame)
 		self.Bagnon.Frames:Show('inventory')
 	end
 	self:Refresh(false)
-end
-
-function ns:ToggleCatalog()
-	NotPorted(L.Catalog)
 end
 
 function ns:CharacterMenu(frame, mouse)
@@ -186,7 +177,7 @@ function ns:OpenMainMenu(frame, owner)
 			WithIcon(root:CreateButton(L.Bank, function() ns.Bagnon.Frames:Toggle('bank') end), 'Bank')
 		end
 		WithIcon(root:CreateCheckbox(L.Keyring, function() return ns.db.showKeyring end, function() ns:ToggleKeyring(frame) end), 'Keyring')
-		WithIcon(root:CreateButton(L.Catalog, function() ns:ToggleCatalog() end), 'Catalog'):SetEnabled(false)
+		WithIcon(root:CreateCheckbox(L.Catalog, function() return ns:IsCatalogShown() end, function() ns:ToggleCatalog() end), 'Catalog')
 	end)
 end
 

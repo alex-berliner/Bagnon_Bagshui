@@ -132,7 +132,7 @@ end
 --[[ Buttons ]]--
 
 local function IconColors(button)
-	local c = (ns.db and ns.db.settings.toolbarButtonColor) or ns.COLOR.YELLOW
+	local c = (ns.db and ns.db.profiles and ns:FrameSettings('inventory').toolbarButtonColor) or ns.COLOR.YELLOW
 	local tex = button:GetNormalTexture()
 	if button.bshColor then c = button.bshColor end
 	if button.checked then
