@@ -203,12 +203,16 @@ function ns:LayoutFailed(items, err)
 	geterrorhandler()(err)
 end
 
--- Ask every visible active window to re-layout its items and chrome
-function ns:Refresh(full)
+-- Ask every visible active window to re-layout its items and chrome.
+-- keepSize: the refresh comes from item data, not a user action, so an open window keeps its size.
+function ns:Refresh(full, keepSize)
 	if full then
 		self.categoryCache = {}
 	end
 	self:ForActiveFrames(function(frame)
+		if not keepSize then
+			frame.bshSizeLock = nil
+		end
 		if frame:IsShown() then
 			local items = rawget(frame, 'ItemGroup')
 			if items then
@@ -275,7 +279,7 @@ events:SetScript('OnEvent', function(_, event, arg1)
 				infoTimer = true
 				C_Timer.After(0.2, function()
 					infoTimer = nil
-					ns:Refresh(false)
+					ns:Refresh(false, true)
 				end)
 			end
 		end

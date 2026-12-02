@@ -316,6 +316,17 @@ function ns:LayoutFrame(frame)
 	local bottomEdge = state.editMode and 0 or (s.groupMargin + ns.SKIN.groupMarginFudge) * 2
 	local width = max(MIN_WIDTH, contentWidth + 2 * (WINDOW_PADDING + edgeX), bagWidth + moneyWidth + 60)
 	local height = top + contentHeight + bottomEdge + HEADER_ADJUST + footerHeight + WINDOW_PADDING + HEADER_ADJUST
+
+	-- While the window is open, bag changes don't resize it: it keeps its size and only grows when the
+	-- contents no longer fit. The lock is dropped on close, by layout-changing actions (ns:Refresh) and
+	-- when switching to another character's inventory.
+	local owner = frame:GetOwner()
+	local ownerKey = owner and format('%s-%s', tostring(owner.name), tostring(owner.realm)) or ''
+	local lock = frame.bshSizeLock
+	if lock and lock.owner == ownerKey then
+		width, height = max(width, lock.width), max(height, lock.height)
+	end
+	frame.bshSizeLock = frame:IsShown() and { width = width, height = height, owner = ownerKey } or nil
 	frame:SetSize(width, height)
 
 	self:UpdateChrome(frame)
@@ -418,6 +429,7 @@ function ns:HookFrame(frame)
 		state.cursor = nil
 	end)
 	frame:HookScript('OnHide', function(f)
+		f.bshSizeLock = nil
 		if ns.ClearEditCursor then ns:ClearEditCursor(f) end
 		local state = ns:State(f)
 		state.editMode, state.highlightChanges = false, false
@@ -467,6 +479,7 @@ function ns:ApplyEnabled()
 	for _, id in ipairs(self.FRAMES) do
 		local frame = self:GetFrame(id)
 		if frame then
+			frame.bshSizeLock = nil
 			if not self:IsActive(frame) and frame.bshLayoutActive then
 				self:RestoreFrame(frame)
 			end
