@@ -142,6 +142,21 @@ function ns:Restack(frame)
 end
 
 
+--[[ Deposit (Bagnon's bank DepositButton, whose own button the skin hides) ]]--
+
+-- Bagnon only defines DepositButton when the client can auto-deposit; its bank profile can turn it off
+function ns:CanDeposit(frame)
+	return frame.id == 'bank' and self.Bagnon.DepositButton and frame.profile and frame.profile.deposit and true or false
+end
+
+-- left click deposits (materials, plus Warband items if enabled); right click opens Bagnon's deposit options
+function ns:Deposit(frame, owner, mouse)
+	if self:CanDeposit(frame) and not frame:IsCached() then
+		self.Bagnon.DepositButton.OnClick(owner, mouse or 'LeftButton')
+	end
+end
+
+
 --[[ Main menu (Inventory:InitMenus "Main") ]]--
 
 function ns:OpenMainMenu(frame, owner)
@@ -161,6 +176,9 @@ function ns:OpenMainMenu(frame, owner)
 		WithIcon(root:CreateButton(L.Search, function() ns:OpenSearch(frame) end), 'Search')
 		WithIcon(root:CreateButton(L.Organize, function() ns:Organize(frame) end), 'Resort'):SetEnabled(tb.resort:IsEnabled())
 		WithIcon(root:CreateButton(L.Restack, function() ns:Restack(frame) end), 'Restack'):SetEnabled(tb.restack:IsEnabled())
+		if tb.deposit and tb.deposit:IsShown() then
+			WithIcon(root:CreateButton(L.DepositMaterials, function() ns:Deposit(frame, owner) end), 'Down'):SetEnabled(tb.deposit:IsEnabled())
+		end
 		WithIcon(root:CreateCheckbox(L.ShowHidden, function() return state.showHidden end, function() ns:ToggleShowHidden(frame) end), 'Show')
 		WithIcon(root:CreateCheckbox(L.HighlightChanges, function() return state.highlightChanges end, function() ns:ToggleHighlightChanges(frame) end), 'HighlightChanges')
 		WithIcon(root:CreateButton(L.Character, function() ns:CharacterMenu(frame, 'LeftButton') end), 'CharacterRobed')

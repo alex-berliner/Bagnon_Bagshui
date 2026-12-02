@@ -31,6 +31,7 @@ local L = {
 	EditMode = 'Edit Mode', Settings = 'Settings', Actions = 'Actions', Manage = 'Manage', Toggle = 'Toggle',
 	Search = 'Search', Organize = 'Organize', Restack = 'Restack', ShowHidden = 'Show Hidden',
 	HighlightChanges = 'Highlight Changes', Character = 'Character',
+	DepositMaterials = 'Deposit All Materials', DepositOptionsHint = 'Right-click: options',
 	Categories = 'Categories', SortOrders = 'Sort Orders', Profiles = 'Profiles',
 	Structure = 'Structure', Group = 'Group', Item = 'Item', Category = 'Category',
 	Rename = 'Rename', Move = 'Move', Delete = 'Delete', New = 'New', Hide = 'Hide',

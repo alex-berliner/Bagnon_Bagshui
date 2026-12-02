@@ -22,6 +22,7 @@ Built for WoW Forever (Interface 16001). Requires Bagnon.
 - Highlight Changes: dims everything except new or changed items
 - Edit mode: show all groups, move groups between rows, assign items to categories
 - Bagshui toolbar and menu, sort orders, Bagshui's art
+- Deposit All Materials button in the bank toolbar and main menu (Bagnon's deposit: left click deposits, right click for options)
 - Settings window (menu > Settings, or `/bagshui settings`) with Bags and Bank tabs: sizing, colors, view toggles, stock change timer, window scale and lock
 - Categories manager: create, duplicate, edit and delete custom categories; edit or reset built-ins; rule editor with validation and an Add Rule Function menu; directly assigned item list; shows which groups use each category
 - Sort Orders manager: create, duplicate, edit and delete custom sort orders with Bagshui's sort fields, per-field direction and reversed word order; custom orders appear in the group menu and the default sort order setting

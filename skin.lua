@@ -151,6 +151,20 @@ function ns:GetChrome(frame)
 		tb.keyring = CreateIconButton(header, Icon('Keyring'), function() ns:ToggleKeyring(frame) end)
 		tb.other = CreateIconButton(header, Icon('Bank'), function() ns.Bagnon.Frames:Toggle('bank') end)
 	end
+	if frame.id == 'bank' then
+		-- Bagnon's bank DepositButton (hidden with the rest of its menu buttons): same click handler and options menu
+		tb.deposit = CreateIconButton(header, Icon('Down'), function(button, mouse)
+			GameTooltip:Hide()
+			ns:Deposit(frame, button, mouse)
+		end)
+		tb.deposit:SetScript('OnEnter', function(button)
+			GameTooltip:SetOwner(button, 'ANCHOR_BOTTOM')
+			GameTooltip:SetText(L.DepositMaterials)
+			GameTooltip:AddLine(L.DepositOptionsHint, 1, 1, 1)
+			GameTooltip:Show()
+		end)
+		tb.deposit:SetScript('OnLeave', GameTooltip_Hide)
+	end
 	tb.character = CreateIconButton(header, Icon('CharacterRobed'), function(_, mouse) ns:CharacterMenu(frame, mouse) end)
 	tb.highlight = CreateIconButton(header, Icon('HighlightChanges'), function() ns:ToggleHighlightChanges(frame) end)
 	tb.showHide = CreateIconButton(header, Icon('Show'), function() ns:ToggleShowHidden(frame) end)
@@ -165,6 +179,7 @@ function ns:GetChrome(frame)
 	}
 	if frame.id == 'bank' then
 		order[2], order[3] = order[3], order[2]  -- bank window: Catalog, Bags, Keyring
+		tinsert(order, 4, { tb.deposit, -GROUP_SPACING })  -- own group, left of Keyring
 	end
 	local anchor = close
 	for _, entry in ipairs(order) do
@@ -358,6 +373,14 @@ function ns:UpdateChrome(frame)
 	tb.highlight:SetEnabled((self:HasChanges(frame) or state.highlightChanges) and true or false)
 	tb.keyring:SetEnabled((HasKey and HasKey() and KEYRING_CONTAINER) and true or false)
 	tb.catalog:SetEnabled(self.ToggleCatalog and true or false)
+	if tb.deposit then
+		local deposit = self:CanDeposit(frame)
+		tb.deposit:SetShown(deposit)
+		tb.deposit:SetEnabled(not cached)
+		-- close the gap when hidden
+		tb.character:ClearAllPoints()
+		tb.character:SetPoint('RIGHT', deposit and tb.deposit or tb.keyring, 'LEFT', -GROUP_SPACING, 0)
+	end
 	SetChecked(tb.catalog, self.IsCatalogShown and self:IsCatalogShown())
 	SetChecked(tb.showHide, state.showHidden)
 	SetChecked(tb.highlight, state.highlightChanges)
