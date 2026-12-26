@@ -39,6 +39,9 @@ local L = {
 	HideItem = 'Hide Item', AssignToCategory = 'Assign to Category', ResetStockState = 'Reset Stock State',
 	RemoveAssignment = 'Remove Direct Assignment', UnnamedGroup = '(Unnamed Group)',
 	NewGroup = 'New Group', NewCategory = 'New Category',
+	ItemGroupsLoaded = 'Bagnon_ItemGroups is loaded. Bagshui already groups your items, so we recommend disabling Item Groups: it hides items on its Normal tab and adds a second column of tabs.',
+	ItemGroupsPopup = 'Bagnon_ItemGroups is loaded.\n\nBagshui already groups your items. Item Groups hides items on its Normal tab and adds a second column of tabs, so we recommend disabling it.\n\nDisable it for all characters and reload?',
+	DisableAndReload = 'Disable and Reload', Keep = 'Keep', DontAskAgain = "Don't Ask Again",
 }
 ns.L = L
 
@@ -204,23 +207,29 @@ function ns:LayoutFailed(items, err)
 end
 
 -- Ask every visible active window to re-layout its items and chrome.
--- keepSize: the refresh comes from item data, not a user action, so an open window keeps its size.
+-- keepSize: the refresh comes from game data (item info, combat end, skills, professions, outfits),
+-- not a user action, so an open window keeps its size. Only user actions may resize an open window.
 function ns:Refresh(full, keepSize)
 	if full then
 		self.categoryCache = {}
 	end
 	self:ForActiveFrames(function(frame)
-		if not keepSize then
-			frame.bshSizeLock = nil
-		end
-		if frame:IsShown() then
-			local items = rawget(frame, 'ItemGroup')
-			if items then
-				items.bshLastLayout = nil
-				self:RequestLayout(items)
-			end
-		end
+		self:RefreshFrame(frame, keepSize)
 	end)
+end
+
+function ns:RefreshFrame(frame, keepSize)
+	if not keepSize then
+		frame.bshSizeLock = nil
+		frame.bshFrozen = nil -- a user action re-sorts the open window (layout.lua, FrozenLayout)
+	end
+	if frame:IsShown() then
+		local items = rawget(frame, 'ItemGroup')
+		if items then
+			items.bshLastLayout = nil
+			self:RequestLayout(items)
+		end
+	end
 end
 
 

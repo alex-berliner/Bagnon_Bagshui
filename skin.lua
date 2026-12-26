@@ -248,6 +248,68 @@ function ns:RestoreFrame(frame)
 	local money = rawget(frame, 'MoneyFrame')
 	if money then money:SetScale(1) end
 	frame.bshLayoutActive = nil
+	local tabs = rawget(frame, 'TabGroup')
+	if tabs and tabs.Update then tabs:Update() end
+end
+
+
+--[[ Sidebar ]]--
+-- Bagnon's filter tabs and Bagnon_ItemGroups' group tabs hang in a column from just below the
+-- window's top edge. Wrap them into more columns, growing away from the window, so they never reach
+-- below its bottom edge.
+
+local SIDEBAR_TOP = 33  -- Bagnon Frame:PlaceSidebar and Bagnon_ItemGroups ns:PlaceColumn
+local SIDEBAR_GAP = 6   -- Bagnon TabGroup:LayoutTraits
+
+-- buttons: the shown tabs in order. pitch: distance from one tab to the next, in the tabs' own units.
+-- edge: the tabs' anchor point in holder; dir: 1 grows the extra columns right, -1 left.
+local function WrapTabs(frame, holder, buttons, pitch, edge, dir)
+	if #buttons < 2 or not pitch or pitch <= 0 then return end
+	local scale = buttons[1]:GetScale()
+	local size = buttons[1]:GetHeight()
+	local room = (frame:GetHeight() - SIDEBAR_TOP - WINDOW_PADDING) / scale
+	local rows = max(1, floor((room - size) / pitch) + 1)
+	local cols = ceil(#buttons / rows)
+	rows = ceil(#buttons / cols)  -- spread the tabs evenly over the columns
+
+	for i, button in ipairs(buttons) do
+		local col, row = floor((i - 1) / rows), (i - 1) % rows
+		button:ClearAllPoints()
+		button:SetPoint(edge, holder, edge, dir * col * pitch, -row * pitch)
+	end
+	holder:SetSize(((cols - 1) * pitch + size) * scale, ((rows - 1) * pitch + size) * scale)
+end
+
+local function ShownButtons(list)
+	local shown = {}
+	for _, button in ipairs(list or {}) do
+		if button:IsShown() then tinsert(shown, button) end
+	end
+	return shown
+end
+
+function ns:WrapSidebar(frame)
+	-- Bagnon's sidebar: right of the bank, left of the bags
+	local tabs = rawget(frame, 'TabGroup')
+	if tabs and tabs:IsShown() then
+		local shown = ShownButtons(tabs.buttons)
+		if shown[1] then
+			local left = frame.id == 'inventory'
+			WrapTabs(frame, tabs, shown, shown[1]:GetHeight() + SIDEBAR_GAP, left and 'TOPRIGHT' or 'TOPLEFT', left and -1 or 1)
+		end
+	end
+
+	-- Bagnon_ItemGroups' group column. It has just been laid out as one column by PlaceSidebar, so the
+	-- second tab's offset is its pitch.
+	local column = frame.bigColumn
+	if column and column:IsShown() then
+		local shown = ShownButtons(column.buttons)
+		if shown[2] then
+			local _, _, _, _, y = shown[2]:GetPoint(1)
+			local left = column.side == 'left'
+			WrapTabs(frame, column, shown, y and -y, left and 'TOPRIGHT' or 'TOPLEFT', left and -1 or 1)
+		end
+	end
 end
 
 function ns:LayoutFrame(frame)
@@ -318,8 +380,8 @@ function ns:LayoutFrame(frame)
 	local height = top + contentHeight + bottomEdge + HEADER_ADJUST + footerHeight + WINDOW_PADDING + HEADER_ADJUST
 
 	-- While the window is open, bag changes don't resize it: it keeps its size and only grows when the
-	-- contents no longer fit. The lock is dropped on close, by layout-changing actions (ns:Refresh) and
-	-- when switching to another character's inventory.
+	-- contents no longer fit. The lock is dropped on close, by layout-changing actions (ns:Refresh), by
+	-- filter changes (sidebar tabs, hidden bags) and when switching to another character's inventory.
 	local owner = frame:GetOwner()
 	local ownerKey = owner and format('%s-%s', tostring(owner.name), tostring(owner.realm)) or ''
 	local lock = frame.bshSizeLock
@@ -328,6 +390,7 @@ function ns:LayoutFrame(frame)
 	end
 	frame.bshSizeLock = frame:IsShown() and { width = width, height = height, owner = ownerKey } or nil
 	frame:SetSize(width, height)
+	self:WrapSidebar(frame)
 
 	self:UpdateChrome(frame)
 
@@ -430,6 +493,7 @@ function ns:HookFrame(frame)
 	end)
 	frame:HookScript('OnHide', function(f)
 		f.bshSizeLock = nil
+		f.bshFrozen = nil
 		if ns.ClearEditCursor then ns:ClearEditCursor(f) end
 		local state = ns:State(f)
 		state.editMode, state.highlightChanges = false, false
@@ -455,6 +519,27 @@ function ns:InstallSkinHooks()
 	self:RegisterSignal('SEARCH_TOGGLED', function()
 		ns:ForActiveFrames(function(frame) ns:UpdateChrome(frame) end)
 	end)
+
+	-- Bagnon re-stacks the tabs whenever rules, owner or filters change
+	local Tabs = self.Bagnon.TabGroup
+	if Tabs and Tabs.Update then
+		hooksecurefunc(Tabs, 'Update', function(tabs)
+			local frame = tabs.frame
+			if frame and frame.bshLayoutActive and ns:IsActive(frame) then
+				ns:WrapSidebar(frame)
+			end
+		end)
+	end
+
+	-- Filter changes (sidebar tabs, hiding a bag) are user actions, so the window resizes right away.
+	for _, id in ipairs(self.FRAMES) do
+		self:RegisterSignal(id .. '.FILTERS_CHANGED', function()
+			local frame = ns:GetFrame(id)
+			if frame and ns:IsActive(frame) then
+				ns:RefreshFrame(frame)
+			end
+		end)
+	end
 end
 
 function ns:InstallHooks()
@@ -464,8 +549,39 @@ function ns:InstallHooks()
 	self:InstallSkinHooks()
 
 	if C_AddOns and C_AddOns.IsAddOnLoaded and C_AddOns.IsAddOnLoaded('Bagnon_ItemGroups') then
-		self:Print('Bagnon_ItemGroups is loaded. Bagshui takes over item layout in the bags and bank; Item Groups still filters what is shown. Use /bagshui to switch between them.')
+		self:Print(L.ItemGroupsLoaded)
+		self:OfferDisableItemGroups()
 	end
+end
+
+-- Item Groups' Normal-tab hiding and tab column overlap Bagshui's categories: offer to turn it off.
+-- Keep asks again next login; Don't Ask Again stops the popup (the chat line stays).
+function ns:OfferDisableItemGroups()
+	if not self.db.enabled or self.db.keepItemGroups or not StaticPopup_Show then return end
+	StaticPopupDialogs.BAGNON_BAGSHUI_ITEMGROUPS = {
+		text = L.ItemGroupsPopup,
+		button1 = L.DisableAndReload,
+		button2 = L.Keep,
+		button3 = L.DontAskAgain,
+		OnAccept = function()
+			C_AddOns.DisableAddOn('Bagnon_ItemGroups')  -- no character: all characters
+			C_AddOns.SaveAddOns()
+			ReloadUI()
+		end,
+		OnAlt = function()
+			ns.db.keepItemGroups = true
+		end,
+		timeout = 0,
+		whileDead = true,
+		hideOnEscape = true,
+		preferredIndex = 3,
+	}
+	-- after the loading screen, so the popup isn't missed
+	C_Timer.After(3, function()
+		if C_AddOns.IsAddOnLoaded('Bagnon_ItemGroups') then
+			StaticPopup_Show('BAGNON_BAGSHUI_ITEMGROUPS')
+		end
+	end)
 end
 
 
@@ -480,6 +596,7 @@ function ns:ApplyEnabled()
 		local frame = self:GetFrame(id)
 		if frame then
 			frame.bshSizeLock = nil
+			frame.bshFrozen = nil
 			if not self:IsActive(frame) and frame.bshLayoutActive then
 				self:RestoreFrame(frame)
 			end

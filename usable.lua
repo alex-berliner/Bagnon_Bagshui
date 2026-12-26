@@ -180,7 +180,7 @@ local function Invalidate()
 		refreshTimer = true
 		C_Timer.After(0.5, function()
 			refreshTimer = nil
-			ns:Refresh(true)  -- drops cached categories too, since rules may use Usable()
+			ns:Refresh(true, true)  -- drops cached categories too, since rules may use Usable()
 		end)
 	end
 end

@@ -9,6 +9,8 @@
 	- All groups in a row share the row's height.
 	- Items are placed from the bottom-right corner, right to left and then upwards, in reverse sort order.
 	- Empty slots of the same bag type collapse into one slot with a count (stackEmptySlots), except in Edit Mode.
+	- While the window is open nothing moves (FrozenLayout): bag changes redraw each recorded position with what its
+	  bag slot now holds, and items arriving in a slot that had no position join a "New" strip under the groups.
 
 	Bagnon's item buttons stay parented to Bagnon's bag proxies (Blizzard's container button code reads
 	the bag ID from the parent); they are only anchored to our group frames.
@@ -176,11 +178,222 @@ local function DisplayRows(layout, byGroup, showHidden, editMode, compact, maxCo
 	return display
 end
 
+-- Anchor one item button at a position inside a group widget (offsets from its bottom-right corner).
+local function PlaceButton(items, item, widget, ox, oy, scale, level)
+	local button = item.button
+	button.bshActive = true
+	button.bshFooter = nil
+	button.bshItem = item
+	button.bshGroupWidget = widget
+	button.bshEmptyCount = item.emptySlot == 1 and item.stackCount or nil
+	button:ClearAllPoints()
+	button:SetScale(scale)
+	button:SetPoint('BOTTOMRIGHT', widget, 'BOTTOMRIGHT', ox / scale, oy / scale)
+	button:SetFrameLevel(level)
+	button:Show()
+	button:Update(item.info)
+	tinsert(items.buttons, button)
+end
+
+local function SlotKey(bag, slot)
+	return bag .. ':' .. slot
+end
+
+-- What the frozen layout is valid for: the character, the view and the slots each bag has.
+local function FreezeKey(self, items, frame, state)
+	local owner = frame.GetOwner and frame:GetOwner()
+	local parts = {
+		owner and tostring(owner.name) or '', owner and tostring(owner.realm) or '',
+		state.editMode and 'e' or '', state.showHidden and 'h' or '',
+	}
+	for _, proxy in ipairs(items.bags) do
+		local bag = proxy.id
+		local showing = items:IsShowingBag(bag) and (bag ~= KEYRING_CONTAINER or self.db.showKeyring)
+		tinsert(parts, bag .. ':' .. (showing and items:NumSlots(bag) or 0))
+	end
+	return table.concat(parts, '|')
+end
+
+-- The open window's layout, kept: every bag slot stays where it was first drawn. The size lock (skin.lua,
+-- frame.bshSizeLock) marks an open window with no layout-changing action since its last layout; every action that
+-- drops it (closing, settings, edit mode, hidden toggles, filters, another character) gets a full layout instead.
+function ns:FrozenLayout(items, frame, state, frozen)
+	local entries = Gather(self, items, frame)
+	self:UpdateStock(frame, entries)
+
+	local structure = self:GetStructure(frame.id)
+	local active, activeSet = self:ActiveCategories(structure)
+	local groupOf = GroupLookup(structure)
+	local s = self:FrameSettings(frame.id)
+	local byKey = {}
+	state.partialStacks = {}
+	for _, item in ipairs(entries) do
+		item.categoryId = self:Categorize(item, active, activeSet)
+		item.uncategorized = item.categoryId == 'Uncategorized' and 1 or 0
+		if item.emptySlot ~= 1 and item.count < (item.maxStackCount or 1) then
+			state.partialStacks[item.id] = (state.partialStacks[item.id] or 0) + 1
+		end
+		byKey[SlotKey(item.bagNum, item.slotNum)] = item
+	end
+
+	local m = frozen.measure
+	local level = m.baseLevel + 2
+	local used = {}
+
+	-- the hearthstone stays in the footer, wherever it moves
+	local hearth
+	if frame.id == 'inventory' and s.hearthInFooter then
+		for _, item in ipairs(entries) do
+			if item.id == HEARTHSTONE and not item.cached then
+				hearth = item
+				used[SlotKey(item.bagNum, item.slotNum)] = true
+				break
+			end
+		end
+	end
+
+	-- 1. every recorded position shows what its bag slot holds now
+	for _, pos in ipairs(frozen.positions) do
+		local item = byKey[pos.key]
+		if item and not used[pos.key] then
+			used[pos.key] = true
+			item.stackCount = nil
+			PlaceButton(items, item, pos.widget, pos.ox, pos.oy, m.scale, level)
+		end
+	end
+
+	-- 2. an empty-slot stack keeps its place, standing for the empty slots of its bag type with no place of their own
+	for _, pos in ipairs(frozen.stacks) do
+		local first, count = nil, 0
+		for _, item in ipairs(entries) do
+			local key = SlotKey(item.bagNum, item.slotNum)
+			if item.emptySlot == 1 and item.bagType == pos.bagType and not used[key] then
+				count = count + 1
+				first = first or item
+			end
+		end
+		if first then
+			for _, item in ipairs(entries) do
+				if item.emptySlot == 1 and item.bagType == pos.bagType then
+					used[SlotKey(item.bagNum, item.slotNum)] = true
+				end
+			end
+			first.stackCount = count
+			PlaceButton(items, first, pos.widget, pos.ox, pos.oy, m.scale, level)
+		end
+	end
+
+	-- 3. anything else is new: it joins the "New" strip, in the order it arrived
+	frozen.newKeys = frozen.newKeys or {}
+	local isNew = {}
+	for _, key in ipairs(frozen.newKeys) do isNew[key] = true end
+	-- an item the full layout would hide (a hidden item, or one in a hidden group) stays hidden
+	local function Hidden(item)
+		if state.showHidden then return false end
+		local group = groupOf[item.categoryId] or groupOf.Uncategorized
+		return self.db.hiddenItems[item.id] or (group and group.hide) or not group
+	end
+	for _, item in ipairs(entries) do
+		local key = SlotKey(item.bagNum, item.slotNum)
+		if not used[key] and item.emptySlot ~= 1 and not isNew[key] and not Hidden(item) then
+			tinsert(frozen.newKeys, key)
+			isNew[key] = true
+		end
+	end
+	local fresh = {}
+	for _, key in ipairs(frozen.newKeys) do
+		local item = byKey[key]
+		if item and not used[key] then
+			used[key] = true
+			tinsert(fresh, item)
+		end
+	end
+
+	local height = frozen.contentHeight
+	local width = frozen.contentWidth
+	local strip = self:AcquireGroupFrame(items, frozen.groupCount + 1)
+	if #fresh > 0 then
+		local perRow = max(1, m.maxColumns)
+		local lines = math.ceil(#fresh / perRow)
+		local cols = min(#fresh, perRow)
+		local w = cols * (m.slotSize + m.margin) + m.margin + m.padding * 2
+		local h = lines * (m.slotSize + m.margin) + m.margin + m.padding * 2
+		local top = height + m.ySpacing
+		strip.group = frozen.newGroup
+		strip.row, strip.column = nil, nil
+		strip:ClearAllPoints()
+		strip:SetPoint('TOPRIGHT', items, 'TOPRIGHT', 0, -top)
+		strip:SetSize(w, h)
+		strip:SetFrameLevel(m.baseLevel)
+		strip:SetAlpha(1)
+		strip:EnableMouse(false)
+		strip.mouseIsOver = false
+		strip.label:ClearAllPoints()
+		if m.showLabels then
+			strip.label:SetHeight(m.labelHeight)
+			strip.label:SetWidth(w + SKIN.groupLabelRelativeWidth)
+			strip.label:SetPoint('BOTTOMLEFT', strip, 'TOPLEFT', SKIN.groupLabelXOffset, SKIN.groupLabelYOffset)
+			strip.text:SetText(frozen.newGroup.name)
+			strip.label:Show()
+		else
+			strip.label:Hide()
+		end
+		self:SetGroupColors(strip)
+		strip:Show()
+		-- left to right, top to bottom, so a later arrival never pushes an earlier one along
+		for index, item in ipairs(fresh) do
+			local col, line = (index - 1) % perRow, floor((index - 1) / perRow)
+			local ox = -(m.padding + m.margin) - (cols - 1 - col) * (m.slotSize + m.margin)
+			local oy = (m.padding + m.margin) + (lines - 1 - line) * (m.slotSize + m.margin)
+			item.stackCount = nil
+			PlaceButton(items, item, strip, ox, oy, m.scale, level)
+		end
+		height = top + h
+		width = max(width, w)
+	else
+		strip:Hide()
+	end
+
+	-- 4. hearthstone in the footer
+	state.hearthButton = nil
+	if hearth then
+		local button = hearth.button
+		button.bshActive = true
+		button.bshFooter = true
+		button.bshItem = hearth
+		button.bshGroupWidget = nil
+		button.bshEmptyCount = nil
+		local holder = self:GetChrome(frame).hearth
+		button:ClearAllPoints()
+		button:SetScale(holder:GetHeight() / BaseButtonSize(button))
+		button:SetPoint('CENTER', holder, 'CENTER', 0, 0)
+		button:SetFrameLevel(holder:GetFrameLevel() + 2)
+		button:Show()
+		button:Update(hearth.info)
+		tinsert(items.buttons, button)
+		state.hearthButton = button
+	end
+
+	state.contentWidth = width
+	state.contentHeight = max(height, 1)
+	items:SetSize(max(width, 1), max(height, 1))
+	if self.UpdateChrome then
+		self:UpdateChrome(frame)
+	end
+end
+
 function ns:LayoutItems(items)
 	local frame = items.frame
 	if not self:IsActive(frame) then return end
 
 	local state = self:State(frame)
+	local frozen = frame.bshFrozen
+	if frozen and frame:IsShown() and frame.bshSizeLock and not state.editMode
+		and frozen.key == FreezeKey(self, items, frame, state) then
+		return self:FrozenLayout(items, frame, state, frozen)
+	end
+	frame.bshFrozen = nil
+
 	local s = self:FrameSettings(frame.id)
 	local structure = self:GetStructure(frame.id)
 	self:ValidateStructure(structure)
@@ -271,6 +484,7 @@ function ns:LayoutItems(items)
 	end
 
 	local display = DisplayRows(layout, byGroup, showHidden, editMode, s.compactRows and not editMode, maxColumns, state)
+	local positions, stacks = {}, {}
 
 	for _, line in ipairs(display) do
 		local rowNum, entries = line.rowNum, line.entries
@@ -331,23 +545,15 @@ function ns:LayoutItems(items)
 					local placed = 0
 					for position = #list, 1, -1 do
 						local item = list[position]
-						local button = item.button
 						local col, line = placed % perRow, floor(placed / perRow)
 						local ox = -(padding + margin) - col * (slotSize + margin)
 						local oy = (padding + margin) + line * (slotSize + margin)
-
-						button.bshActive = true
-						button.bshFooter = nil
-						button.bshItem = item
-						button.bshGroupWidget = widget
-						button.bshEmptyCount = item.emptySlot == 1 and item.stackCount or nil
-						button:ClearAllPoints()
-						button:SetScale(scale)
-						button:SetPoint('BOTTOMRIGHT', widget, 'BOTTOMRIGHT', ox / scale, oy / scale)
-						button:SetFrameLevel(baseLevel + 2)
-						button:Show()
-						button:Update(item.info)
-						tinsert(items.buttons, button)
+						PlaceButton(items, item, widget, ox, oy, scale, baseLevel + 2)
+						if item.stackCount then
+							tinsert(stacks, { bagType = item.bagType, widget = widget, ox = ox, oy = oy })
+						else
+							tinsert(positions, { key = SlotKey(item.bagNum, item.slotNum), widget = widget, ox = ox, oy = oy })
+						end
 						placed = placed + 1
 					end
 
@@ -397,6 +603,23 @@ function ns:LayoutItems(items)
 	state.contentHeight = max(y, 1)
 	items:SetSize(max(contentWidth, 1), max(y, 1))
 
+	-- Keep this layout for as long as the window stays open (FrozenLayout); never in Edit Mode.
+	if frame:IsShown() and not editMode then
+		frame.bshFrozen = {
+			key = FreezeKey(self, items, frame, state),
+			positions = positions,
+			stacks = stacks,
+			groupCount = groupIndex,
+			contentWidth = max(contentWidth, 1),
+			contentHeight = max(y, 1),
+			newGroup = { name = self.L.New or 'New', categories = {} },
+			measure = {
+				scale = scale, slotSize = slotSize, margin = margin, padding = padding, ySpacing = ySpacing,
+				showLabels = showLabels, labelHeight = labelHeight, maxColumns = maxColumns, baseLevel = baseLevel,
+			},
+		}
+	end
+
 	if self.UpdateChrome then
 		self:UpdateChrome(frame)
 	end
@@ -421,6 +644,7 @@ function ns:ReleaseItems(items)
 	end
 	self:HideGroupWidgets(items, 1, 1)
 	items.bshLastLayout = nil
+	if items.frame then items.frame.bshFrozen = nil end
 end
 
 

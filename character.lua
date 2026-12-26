@@ -257,7 +257,7 @@ function ns:UpdateProfessionItems(isCraft)
 		changed = ReadLegacy(crafts, reagents, isCraft)
 	end
 	if changed then
-		self:Refresh(true)
+		self:Refresh(true, true)
 	end
 end
 
@@ -292,7 +292,7 @@ function ns:PruneProfessionItems()
 		end
 	end
 	if changed then
-		self:Refresh(true)
+		self:Refresh(true, true)
 	end
 end
 

@@ -149,7 +149,7 @@ local function Rescan()
 	local before = Signature(index)
 	Build()
 	if Signature(index) ~= before then
-		ns:Refresh(true)
+		ns:Refresh(true, true)
 	end
 end
 
