@@ -193,6 +193,10 @@ ns:AddSetting('view', { type = 'check', key = 'showGroupLabels', label = 'Group 
 ns:AddSetting('view', { type = 'check', key = 'showBagBar', label = 'Bag Bar', tip = 'Show the bag bar in the bottom left.' })
 ns:AddSetting('view', { type = 'check', key = 'showMoney', label = 'Money', tip = 'Display money in the bottom right.' })
 ns:AddSetting('view', {
+	type = 'check', key = 'showCurrency', label = 'Currencies',
+	tip = 'Display tracked currencies (Honor and so on) next to the money. Choose which in the character window: Currency tab, pick a currency, Show on Backpack.',
+})
+ns:AddSetting('view', {
 	type = 'check', key = 'hearthInFooter', label = 'Hearthstone Button',
 	tip = 'Show the hearthstone in the bottom toolbar instead of in a group. Applies to Bags only.', apply = 'items',
 })

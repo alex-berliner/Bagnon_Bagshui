@@ -89,6 +89,7 @@ ns.DEFAULT_SETTINGS = {
 	hideGroupLabelsOverride = false,
 	showBagBar = true,
 	showMoney = true,
+	showCurrency = false,  -- tracked currencies next to the money
 }
 
 function ns:InitDB()

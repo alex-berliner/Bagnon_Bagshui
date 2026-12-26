@@ -23,6 +23,7 @@ Built for WoW Forever (Interface 16001). Requires Bagnon.
 - Highlight Changes: dims everything except new or changed items
 - Edit mode: show all groups, move groups between rows, assign items to categories
 - Bagshui toolbar and menu, sort orders, Bagshui's art
+- Optional currency display next to the money (off by default): turn on Settings > Design: View > Currencies, then mark currencies "Show on Backpack" in the character window's Currency tab
 - Deposit All Materials button in the bank toolbar and main menu (Bagnon's deposit: left click deposits, right click for options)
 - Settings window (menu > Settings, or `/bagshui settings`) with Bags and Bank tabs: sizing, colors, view toggles, stock change timer, window scale and lock
 - Categories manager: create, duplicate, edit and delete custom categories; edit or reset built-ins; rule editor with validation and an Add Rule Function menu; directly assigned item list; shows which groups use each category

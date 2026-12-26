@@ -209,8 +209,12 @@ end
 --[[ Bagnon frame layout replacement ]]--
 
 local function HideBagnonWidgets(frame)
-	for _, button in pairs(frame.MenuButtons or {}) do
-		button:Hide()
+	-- Bagnon 12.1.20 keeps the created buttons in frame.menu and MenuButtons holds constructor functions;
+	-- before that MenuButtons held the buttons themselves.
+	for _, list in ipairs({ frame.menu or {}, frame.MenuButtons or {} }) do
+		for _, button in pairs(list) do
+			if type(button) == 'table' and button.Hide then button:Hide() end
+		end
 	end
 	local options = rawget(frame, 'OptionsToggle')
 	if options then options:Hide() end
@@ -223,7 +227,6 @@ local function HideBagnonWidgets(frame)
 		frame.Title:SetPoint('TOPLEFT', frame, 'TOPLEFT', 0, 0)
 		frame.Title:SetSize(1, 1)
 	end
-	frame:PlaceWidget('CurrencyTracker', false)
 	frame:PlaceWidget('BrokerCarrousel', false)
 end
 
@@ -242,14 +245,21 @@ function ns:RestoreFrame(frame)
 	if selector then
 		selector:SetAlpha(1)
 		selector:EnableMouse(true)
+		selector:ClearAllPoints()
 	end
+	-- Bagnon anchors these without clearing them first, so our own anchors would stretch them
+	local items = rawget(frame, 'ItemGroup')
+	if items then items:ClearAllPoints() end
 	local bags = rawget(frame, 'BagGroup')
 	if bags then bags:SetScale(1) end
 	local money = rawget(frame, 'MoneyFrame')
 	if money then money:SetScale(1) end
 	frame.bshLayoutActive = nil
 	local tabs = rawget(frame, 'TabGroup')
-	if tabs and tabs.Update then tabs:Update() end
+	if tabs and tabs.Update then
+		for _, button in ipairs(tabs.buttons or {}) do button:ClearAllPoints() end
+		tabs:Update()
+	end
 end
 
 
@@ -365,6 +375,21 @@ function ns:LayoutFrame(frame)
 	else
 		frame:PlaceWidget('MoneyFrame', false)
 	end
+
+	-- tracked currencies (Bagnon CurrencyTracker), left of the money. Its content is whatever the player
+	-- marked "Show on Backpack" in the Currency tab; with nothing marked it is an empty 2px frame.
+	local currencyWidth, currencyHeight = 0, 0
+	frame:PlaceWidget('CurrencyTracker', 'NumberFontNormal', s.showCurrency and function(tracker)
+		tracker:SetScript('OnSizeChanged', function() frame:Layout() end)
+		tracker:SetPoint('RIGHT', moneyAnchor, moneyAnchor == chrome.footer and 'RIGHT' or 'LEFT', 0, 0)
+		if tracker:GetWidth() > 2 then
+			currencyWidth, currencyHeight = tracker:GetSize()
+			moneyAnchor = tracker
+		end
+	end)
+	-- many currencies wrap to more lines: the footer grows with them
+	chrome.footer:SetHeight(max(footerHeight, currencyHeight))
+
 	chrome.hearth:ClearAllPoints()
 	if moneyAnchor == chrome.footer then
 		chrome.hearth:SetPoint('RIGHT', chrome.footer, 'RIGHT', 0, 0)
@@ -376,8 +401,8 @@ function ns:LayoutFrame(frame)
 	local contentWidth = items:GetWidth()
 	local contentHeight = items:GetHeight()
 	local bottomEdge = state.editMode and 0 or (s.groupMargin + ns.SKIN.groupMarginFudge) * 2
-	local width = max(MIN_WIDTH, contentWidth + 2 * (WINDOW_PADDING + edgeX), bagWidth + moneyWidth + 60)
-	local height = top + contentHeight + bottomEdge + HEADER_ADJUST + footerHeight + WINDOW_PADDING + HEADER_ADJUST
+	local width = max(MIN_WIDTH, contentWidth + 2 * (WINDOW_PADDING + edgeX), bagWidth + currencyWidth + moneyWidth + 60)
+	local height = top + contentHeight + bottomEdge + HEADER_ADJUST + chrome.footer:GetHeight() + WINDOW_PADDING + HEADER_ADJUST
 
 	-- While the window is open, bag changes don't resize it: it keeps its size and only grows when the
 	-- contents no longer fit. The lock is dropped on close, by layout-changing actions (ns:Refresh), by
@@ -604,6 +629,7 @@ function ns:ApplyEnabled()
 			local items = rawget(frame, 'ItemGroup')
 			if items then
 				items.bshLastLayout = nil
+				frame.bshSizeLock = nil  -- UpdateVisuals just locked the size of the other layout's grid
 				items:Layout()
 			end
 		end

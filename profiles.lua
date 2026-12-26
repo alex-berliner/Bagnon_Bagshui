@@ -72,7 +72,7 @@ ns.PROFILE_KEYS = {
 	Structure = { 'stackEmptySlots', 'compactRows', 'defaultSortOrder', 'hideGroupLabelsOverride' },
 	Design = {
 		'windowMaxColumns', 'windowMaxColumnsBank', 'itemSize', 'itemMargin', 'groupMargin', 'groupPadding',
-		'showGroupLabels', 'itemActiveQuestBadges', 'hearthInFooter', 'showBagBar', 'showMoney',
+		'showGroupLabels', 'itemActiveQuestBadges', 'hearthInFooter', 'showBagBar', 'showMoney', 'showCurrency',
 		'windowBackground', 'windowBorder', 'groupBackgroundDefault', 'groupBorderDefault', 'groupLabelDefault', 'toolbarButtonColor',
 	},
 }
